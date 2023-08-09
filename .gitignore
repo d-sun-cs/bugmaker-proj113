@@ -1,0 +1,4 @@
+guest_os_image.qcow2
+nvme/*.o
+nvmf/*.o
+iscsi/*.o
