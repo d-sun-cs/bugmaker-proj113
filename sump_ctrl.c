@@ -2,7 +2,7 @@
 /* 全局变量，保存所有的ump_channel */
 extern TAILQ_HEAD(, ump_bdev_channel) g_ump_bdev_channels;
 // 添加两个变量，用于统计每条路径的io次数
-uint64_t count[16];
+uint64_t count[4];
 struct spdk_poller * io_count_poller;
 
 

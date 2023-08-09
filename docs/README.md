@@ -15,8 +15,6 @@ h3 {
 }
 </style>
 
-<!-- 以下内容如果不需要生成目录请添加注释 -->
-
 <font size=6> <center> **SPDK 用户态 IO 多路径软件项目文档**  </center> </font>
 
 <font size=5> <center> **目录** </center> </font>
@@ -25,46 +23,50 @@ h3 {
 
 <div STYLE="page-break-after: always;"></div>
 
-<!-- 以上内容如果不需要生成目录请添加注释 -->
-
-<!-- 以下内容如果不需要生成目录请取消注释 -->
-
 <!-- # <center> SPDK 用户态 IO 多路径软件项目文档 </font> -->
-
-<!-- 以上内容如果不需要生成目录请取消注释 -->
 
 ## <center> 1 概述 </center>
 
 ### <center> 1.1 项目背景 </center>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;存储区域网络（Storage Area Network，SAN）是企业最常用的后端存储架构，适用于**高吞吐量**和**低延迟**的业务，已经成为现代科技领域中不可或缺的重要技术。SAN是一种连接**服务器**和**存储设备**的专用网络，其基本结构如图1所示。该技术把系统拆分为**计算结点、存储结点**两大模块，并将两者分别部署，以实现**计算功能和存储功能的解耦合**，从而在充分满足用户**高存储量需求**的同时，兼顾**应用程序性能**的提升，为用户提供了灵活、高效、安全、便利、可扩展的计算环境与计算模式。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;存储区域网络（Storage Area Network，SAN）是企业最常用的后端存储架构，适用于**高吞吐量**和**低延迟**的业务，已经成为现代科技领域中不可或缺的重要技术。SAN 是一种连接**服务器**和**存储设备**的专用网络，其基本结构如图1所示。该技术把系统拆分为**计算结点、存储结点**两大模块，并将两者分别部署，以实现**计算功能和存储功能的解耦合**，从而在充分满足用户**高存储量需求**的同时，兼顾**应用程序性能**的提升，为用户提供了灵活、高效、安全、便利、可扩展的计算环境与计算模式。
 
 ![](./assets/fig1-SAN.png)
 
-<center>图1 SAN的基本结构</center>
+<center>图1 SAN 基本结构</center>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;通过使用SAN，企业可以实现较多性能要求较高的业务关键型应用，如
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SAN 往往基于 FCP 、iSCSI 、FCoE 、FC-NVMe 等协议实现，可以帮助企业实现较多性能要求较高的业务关键型应用，如 Oracle 数据库、Microsoft SQL Server 数据库、大型虚拟桌面基础架构等。SAN 广泛应用于数据密集型的企业和组织，如金融机构、医疗保健机构、媒体和娱乐行业等。它在虚拟化环境下尤为重要，可为虚拟服务器提供高性能、可靠的存储支持。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在上述过程中，计算结点与存储结点需要借助网络进行通信，完成 IO 请求与 IO 响应。如果两者之间只有一条链路，显然容易存在**单点故障问题**。因此，为了保障系统的可靠性、安全性，人们通常会再引入**多路径技术**，即在两结点之间构建多个不同的通信链路，通过路径的增设来避免单一部件故障所造成的系统整体无法正常运转的问题。然而，在增设了多条路径之后，又有许多**新的问题**接踵而至：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;然而，在上述过程中，**计算结点**与**存储结点**需要借助网络进行通信，完成 IO 请求与 IO 响应。如果两者之间只有一条链路，显然容易存在**单点故障问题**。因此，为了提高可靠性、安全性，人们通常会引入**多路径技术**，即在两结点之间构建多个不同的通信链路，通过路径的增设来避免单一部件故障所造成的系统整体无法正常运转的问题。然而，在增设了多条路径之后，又有许多**新的问题**接踵而至：
 
 - 路径选择问题。对于多条可用的路径，如何从中选择一条有用的来下发 IO 请求？是否能找到一种最优的路径选择策略？
 - 冗余路径屏蔽问题。增设路径后，不同的链路往往会指向同一个逻辑存储单元，造成冗余。因此，在选定了其中一条 IO 路径之后，如何屏蔽掉剩余的冗余路径，从而最终只向用户呈现出一条经过聚合后的路径？
 - 故障切换和恢复问题。当选定的某条 IO 路径发生故障时，如何自动透明地切换至其它正常路径？当前测到故障路径恢复至正常状态后，如何将其自动添加回可用路径列表？
 - 负载均衡问题。如何实现多条可用的路径之间的负载均衡，从而避免出现某些路径的 IO 流量过高、某些路径的 IO 流量过低的情况？
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为了解决上述一系列多路径场景下的问题，多路径软件应运而生。当前，**Linux 内核态下的多路径软件已经相当丰富**，一大批技术成熟、功能完备的**内核态多路径软件、模块**，为多路径场景下可能出现的各类问题提供了有效解决方案。其中一个广泛使用的多路径软件是 `DM-Multipath` 。`DM-Multipath` 是 Linux 内核的一个模块，能够在多个路径之间进行负载均衡，并在路径故障发生时自动切换到可用的路径。它通过监测路径的状态和性能，动态地选择最佳的路径来传输数据。这种智能的路径选择机制可以最大限度地提高系统的可用性和性能。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为了解决上述一系列多路径场景下的问题，多路径软件应运而生。当前，**Linux 内核态下的多路径软件已经相当丰富**，一大批技术成熟、功能完备的**内核态多路径软件与模块**，为多路径场景下可能出现的各类问题提供了有效解决方案。其中一种广泛使用的内核态多路径软件是 `DM-Multipath` [<sup>3</sup>](#refer-anchor-3) 。`DM-Multipath` 是 Linux 内核的一个模块，能够在多个路径之间进行负载均衡，并在路径故障发生时自动切换到可用的路径。它通过监测路径的状态和性能，动态地选择最佳的路径来传输数据。这种智能的路径选择机制可以最大限度地提高系统的可用性和性能。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;另一个常用的多路径软件是 `Multipath-TCP` 。这是一种用软件实现的协议，能够同时利用多个网络路径传输数据。`Multipath-TCP` 允许应用程序在传输数据时同时使用多个网络连接，将网络带宽最大化，并提供了容错和故障恢复的功能。它在数据中心和企业网络中广泛应用，以提高网络性能和可靠性。总之，这些成熟的 Linux 内核态多路径软件都提供了不同的功能特性和性能特性，用户可以根据具体的需求选择最适合的解决方案。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;另一种常用的内核态多路径软件是 `Multipath-TCP` [<sup>2</sup>](#refer-anchor-2) 。`Multipath-TCP` 能够同时利用多个网络路径传输数据，允许应用程序在传输数据时同时使用多个网络连接，将网络带宽最大化，并提供了容错和故障恢复的功能。它在数据中心和企业网络中广泛应用，以提高网络性能和可靠性。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;不过，内核态多路径软件**在云计算的虚拟化场景下**（所谓**云计算的虚拟化场景**，是指在云环境中使用虚拟化技术来实现资源的抽象和隔离，从而将物理资源划分为多个虚拟资源，为用户提供灵活、可伸缩的计算环境。）会面临**路径过长、状态切换开销大**的新问题。虚拟机所使用的资源，同样会有**内核态、用户态**的区别。虚拟机在进行 IO 操作的时候，需要先从**虚拟机的用户态**切换为**虚拟机的内核态**，然后到达**主机的用户态**，再从**主机的用户态**切换到**主机的内核态**。这就会造成**虚拟机的 IO 路径过长**，需要经历两次的**用户态、内核态切换**。在非虚拟化场景下，主机原本只需经历一次**用户态、内核态切换**，即可将 IO 请求交付给给驱动层，进而推送至存储节点。对比虚拟化、非虚拟化两种场景，不难发现，**虚拟机的开销会明显变大**。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;上述传统多路径软件都是在**内核态**存储驱动的基础上实现的。但在云计算**虚拟化**场景下（即在云环境中使用虚拟化技术来实现资源的抽象和隔离，从而将物理资源划分为多个虚拟资源提供给用户的场景），**传统内核态多路径软件**会面临**IO路径过长、陷入险出状态切换开销大**的新问题。虚拟机在进行 IO 操作的时候，需要先从**虚拟机的用户态**切换为**虚拟机的内核态**，然后到达**主机的用户态**，再从**主机的用户态**切换到**主机的内核态**。这就会导致**虚拟机的 IO 路径过长**，需要经历两次**用户态、内核态切换**。在非虚拟化场景下，主机原本只需经历一次**用户态、内核态切换**，即可将 IO 请求交付给给驱动层，进而推送至存储节点。对比虚拟化、非虚拟化两种场景，不难发现，**虚拟机的开销会明显变大**。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;因此，人们希望虚拟机的 IO 请求**不再经由主机发出，而是直接从虚拟机出发交付给驱动层，在用户态构建一个软件来处理虚拟机的IO**。也就是说，直接通过这个用户态软件把 IO 发给存储节点。这个软件就是 `vhost` 。最终，通过 `vhost` 来处理虚拟机的 IO ，能大为减少 IO 路径。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;2017 年，Intel 公司开发了用户态存储驱动套件（Storage Performance Development Kit，SPDK） [<sup>8</sup>](#refer-anchor-8) ，通过在**用户态**下的**无锁**和**轮询**机制，实现高性能 IO 。SPDK 的整体架构如图2所示。SPDK 能够让虚拟机的 IO 请求不再经由主机发出，而是通过用户态软件 `vhost` 来处理虚拟机的 IO ，直接从虚拟机出发将 IO 交付给驱动层，从而大为减少 IO 路径。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;然而，**目前还非常缺乏用户态下的 IO 多路径软件**。这就意味着，尽管我们可以通过 `vhost` 来缩短虚拟机的 IO 路径，但由于这些操作都是在用户态下完成，没有多路径软件的功能支持，**系统中又重新出现了单点故障漏洞，从而导致虚拟机的 IO 可靠性低**。这也就**由此产生了本项目的设立需求**：开发一套用户态下的 IO 多路径软件 `mp` ，将其部署在 `vhost` 附近。`vhost` 处理的是来自虚拟机的IO请求，故应当在它后面建立一层多路径软件 `mp` ，来完成路径选择、路径聚合、故障切换与恢复、负载均衡等功能。如下图所示：
+![](./assets/fig2-SPDK_arch.png)
 
-![](./assets/background.png)
+<center>图2 SPDK 架构</center>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;值得注意的是，本项目着重强调于在**虚拟化场景**下构建**用户态**的 IO 多路径软件。对于其它场景，目前丰富且完善的**内核态多路径软件**已经足够满足大部分使用需求。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;然而，**现阶段工业界还非常缺乏用户态下的 IO 多路径软件**。这就意味着，相比于内核态驱动，用户态驱动的 SPDK 虽然可以使用 `vhost` 缩短虚拟机的 IO 路径、提高闪存读写效率，但其不再经过主机内核，没有**内核通用多路径功能**的支持。这会导致系统容易出现 IO 路径选择不当、IO 分配不均和单条路径故障导致 IO 彻底断开等问题。
+
+![](./assets/fig3-mp1.png)
+
+<center>图3 SPDK 原生多路径</center>
+
+![](./assets/fig4-mp2.png)
+
+<center>图4 引入 <code>sump</code> 后的 SPDK 多路径</center>
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;基于以上背景，本项目开发了一套 SPDK 用户态 IO 多路径软件 `sump` 。如图3、图4所示，`sump` 借鉴了 Linux 内核的多路径方案，在虚拟化云计算场景下管理多条 IO 路径，从而既能利用 SPDK 用户态驱动提高 IO 效率，又能通过多路径软件管理提高 IO 路径可用性和可靠性。
 
 ### <center> 1.2 项目主要工作
 
@@ -97,19 +99,19 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Kiyoshi Ueda 等人 [<sup>1</sup>](#refer-anchor-1) 介绍了一种针对存储设备的多路径输入/输出（Multipath I/O）的解决方案。该解决方案通过将 Linux 内核当前的多路径层（dm-multipath）移到 I/O 调度器下方、硬件特定子系统上方的位置，以试图兼具高层和低层两种实现方式的优势。文章还描述了该解决方案对块、Device-mapper 和 SCSI 层的改变以及其对性能的影响。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Edward Goggin 等人 [<sup>2</sup>](#refer-anchor-2) 提供了关于 Linux 多路径功能的概述，介绍了当前基于设备映射器的多路径技术的能力，并描述了未来对于提升多路径技术的企业级需求。在考虑使用案例时，文章描述了内核多路径模块、用户模式多路径工具、hotplug 、udev 和 kpartx 组件等部分之间的交互。使用案例包括路径与逻辑单元重新配置、分区管理以及用于 active-active 和 active-passive 通用存储系统的路径故障转移。文章还描述了在高端存储上测试 MD 方案时所获得的经验教训。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Edward Goggin 等人 [<sup>3</sup>](#refer-anchor-3) 提供了关于 Linux 多路径功能的概述，介绍了当前基于设备映射器的多路径技术的能力，并描述了未来对于提升多路径技术的企业级需求。在考虑使用案例时，文章描述了内核多路径模块、用户模式多路径工具、hotplug 、udev 和 kpartx 组件等部分之间的交互。使用案例包括路径与逻辑单元重新配置、分区管理以及用于 active-active 和 active-passive 通用存储系统的路径故障转移。文章还描述了在高端存储上测试 MD 方案时所获得的经验教训。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Tesfamariam Michae 等人 [<sup>3</sup>](#refer-anchor-3) 介绍了在数据中心环境中，为了最小化停机时间和服务中断，IT 部门需要避免高可用系统中的单点故障。针对存储区域网络（SAN），管理员可以设置多个冗余数据路径（多路径）来连接服务器和存储系统，以防止硬件故障导致数据流中断。文章概述了 Linux 操作系统下的两个多路径I/O应用程序：设备映射多路径和 EMC PowerPath 软件，并对每个应用程序的优缺点进行了重点介绍。文章的主要内容包括多路径 I/O 的基本原理、不同存储系统处理路径的方式、使用设备映射进行多路径 I/O 的配置以及使用设备映射进行多路径 I/O 的设置过程。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Tesfamariam Michae 等人 [<sup>4</sup>](#refer-anchor-4) 介绍了在数据中心环境中，为了最小化停机时间和服务中断，IT 部门需要避免高可用系统中的单点故障。针对存储区域网络（SAN），管理员可以设置多个冗余数据路径（多路径）来连接服务器和存储系统，以防止硬件故障导致数据流中断。文章概述了 Linux 操作系统下的两个多路径I/O应用程序：设备映射多路径和 EMC PowerPath 软件，并对每个应用程序的优缺点进行了重点介绍。文章的主要内容包括多路径 I/O 的基本原理、不同存储系统处理路径的方式、使用设备映射进行多路径 I/O 的配置以及使用设备映射进行多路径 I/O 的设置过程。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;谭毓安等人 [<sup>4</sup>](#refer-anchor-4) 研究了 Linux 系统中多路径磁盘过滤驱动程序的设计和实现。驱动程序将物理磁盘的多路径封装为一个虚拟设备。虚拟设备的 I/O 请求转发到磁盘设备上执行，由路径选择算法将主机的负载均衡地分配到各路径上。当路径发生故障时，由驱动程序将失败的 I/O 请求切换到其它路径，屏蔽了路径故障。驱动程序利用多路径改善了主机的 I/O 性能，提高了系统的可用性。谭毓安等人 [<sup>5</sup>](#refer-anchor-5) 为了利用存储区域网络的冗余路径，在主机上加入驱动程序对逻辑单元（LUN）的输入/输出请求进行截获。在故障路径上的 I/O 请求失败后，由驱动程序在正常路径上重新执行。路径失败时 I/O 请求直接发送给 HBA 驱动程序，避免了磁盘驱动程序中的无效重试过程，缩短了故障切换时间。I/O 请求被分配到多条路径上，提高了主机的吞吐能力，缩短了 I/O 平均响应时间。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;谭毓安等人 [<sup>5</sup>](#refer-anchor-5) 研究了 Linux 系统中多路径磁盘过滤驱动程序的设计和实现。驱动程序将物理磁盘的多路径封装为一个虚拟设备。虚拟设备的 I/O 请求转发到磁盘设备上执行，由路径选择算法将主机的负载均衡地分配到各路径上。当路径发生故障时，由驱动程序将失败的 I/O 请求切换到其它路径，屏蔽了路径故障。驱动程序利用多路径改善了主机的 I/O 性能，提高了系统的可用性。谭毓安等人 [<sup>6</sup>](#refer-anchor-6) 为了利用存储区域网络的冗余路径，在主机上加入驱动程序对逻辑单元（LUN）的输入/输出请求进行截获。在故障路径上的 I/O 请求失败后，由驱动程序在正常路径上重新执行。路径失败时 I/O 请求直接发送给 HBA 驱动程序，避免了磁盘驱动程序中的无效重试过程，缩短了故障切换时间。I/O 请求被分配到多条路径上，提高了主机的吞吐能力，缩短了 I/O 平均响应时间。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Michael Anderson 等人 [<sup>6</sup>](#refer-anchor-6) 在 Linux 2.5+ 的 SCSI 中间层提供了一种多路径支持的方法。通过在该层次上实现多路径支持，可以同时在较低层次实现资源使用减少、性能改善，并在较高层次实现设备独立能力。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Michael Anderson 等人 [<sup>7</sup>](#refer-anchor-7) 在 Linux 2.5+ 的 SCSI 中间层提供了一种多路径支持的方法。通过在该层次上实现多路径支持，可以同时在较低层次实现资源使用减少、性能改善，并在较高层次实现设备独立能力。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;总之，Linux 内核 IO 多路径软件技术是一种通过创建虚拟设备并利用设备映射器子系统来实现数据存储系统的冗余和负载均衡的技术。它使用多个物理路径连接到存储设备，并根据负载均衡策略选择路径来处理 IO 请求。当一个路径发生故障时，多路径 IO 能够自动切换到备用路径，保证数据传输的连续性，减少系统中断和数据丢失的风险。此外，多路径 IO 还可以通过在多个路径上分布 IO 负载来提高性能，从而提升存储系统的整体吞吐量。多路径 IO 技术提高了系统的可用性、容错能力和性能，是数据存储系统中重要的软件技术之一。
 
 #### <center> 1.3.2 SPDK 技术
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SPDK（Storage Performance Development Kit） [<sup>7</sup>](#refer-anchor-7) 是一个由英特尔开源的技术项目，旨在提供高性能的存储系统开发工具。SPDK 的设计目标是最大限度地减少存储系统软件栈的开销，减少 I/O 路径中不必要的开销和复制操作，以实现更低的延迟和更高的吞吐量，充分利用现代存储设备的性能潜力。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SPDK（Storage Performance Development Kit） [<sup>8</sup>](#refer-anchor-8) 是一个由英特尔开源的技术项目，旨在提供高性能的存储系统开发工具。SPDK 的设计目标是最大限度地减少存储系统软件栈的开销，减少 I/O 路径中不必要的开销和复制操作，以实现更低的延迟和更高的吞吐量，充分利用现代存储设备的性能潜力。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SPDK 的核心思想是将应用程序直接连接到存储设备，绕过操作系统内核和传统的 I/O 堆栈，以最大限度地减少数据传输的开销。这种直接访问的方式可以避免传统 I/O 路径中的上下文切换、复制和锁等开销，从而提高存储性能和降低延迟。
 
@@ -123,13 +125,13 @@ h3 {
 
 - 存储协议支持：SPDK 支持多种存储协议，包括 NVMe（Non-Volatile Memory Express）和 iSCSI（Internet Small Computer System Interface）。这些协议是现代存储系统中常用的协议，SPDK 提供了相应的驱动程序和库，使开发者能够更方便地开发基于这些协议的存储应用程序。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Ziye Yang 等人 [<sup>7</sup>](#refer-anchor-7) 首次提出了 SPDK ，通过将必要的驱动程序移动到用户空间并在轮询模式而非中断模式下运行，实现了高性能，消除了内核上下文切换和中断处理的开销，并提供了无锁资源访问。与 SPDK 集成后，可以在这些快速存储设备上构建性能竞争力的存储应用程序。在实验中，SPDK 中的每个 CPU 核心的 NVMe 设备驱动程序的 IOPS 比内核 NVMe 驱动程序提高了约 6 倍至 10 倍。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Ziye Yang 等人 [<sup>8</sup>](#refer-anchor-8) 首次提出了 SPDK ，通过将必要的驱动程序移动到用户空间并在轮询模式而非中断模式下运行，实现了高性能，消除了内核上下文切换和中断处理的开销，并提供了无锁资源访问。与 SPDK 集成后，可以在这些快速存储设备上构建性能竞争力的存储应用程序。在实验中，SPDK 中的每个 CPU 核心的 NVMe 设备驱动程序的 IOPS 比内核 NVMe 驱动程序提高了约 6 倍至 10 倍。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Ziye Yang 等人 [<sup>8</sup>](#refer-anchor-8) 提出了一种名为 SPDK-vhost-NVMe 的 I/O 服务目标，该目标依赖于用户空间 NVMe 驱动程序，并与虚拟化监控程序合作，加速虚拟机内的 NVMe I/O 操作。通过该方法，可以消除不必要的虚拟机退出（VM_Exit）开销，并缩减主机操作系统中的 I/O 执行堆栈，从而改善客户操作系统中存储 I/O 的性能。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Ziye Yang 等人 [<sup>9</sup>](#refer-anchor-9) 提出了一种名为 SPDK-vhost-NVMe 的 I/O 服务目标，该目标依赖于用户空间 NVMe 驱动程序，并与虚拟化监控程序合作，加速虚拟机内的 NVMe I/O 操作。通过该方法，可以消除不必要的虚拟机退出（VM_Exit）开销，并缩减主机操作系统中的 I/O 执行堆栈，从而改善客户操作系统中存储 I/O 的性能。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Junli He 等人 [<sup>9</sup>](#refer-anchor-9) 针对 OpenStack 云平台中虚拟机存在的长存储 I/O 路径、低 IOPS（每秒输入/输出次数）和高延迟等问题，提出了一种基于 SPDK 的存储性能加速方案。该方案通过挂载 SPDK 类型的云硬盘，将虚拟化层的后端驱动程序卸载到用户态，使用轮询机制替代中断机制，并使用无锁队列来缩短 I/O 路径、降低上下文切换频率和减少内存拷贝。实验结果显示，与挂载常规云硬盘的虚拟机相比，使用这种加速方案的虚拟机的读取 IOPS 和写入 IOPS 分别增加了 32.75% 和 549.02% ，读取带宽和写入带宽分别增加了 40.73% 和 35.18% ，读取延迟和写入延迟分别减少了 32% 和 18.81% 。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Junli He 等人 [<sup>10</sup>](#refer-anchor-10) 针对 OpenStack 云平台中虚拟机存在的长存储 I/O 路径、低 IOPS（每秒输入/输出次数）和高延迟等问题，提出了一种基于 SPDK 的存储性能加速方案。该方案通过挂载 SPDK 类型的云硬盘，将虚拟化层的后端驱动程序卸载到用户态，使用轮询机制替代中断机制，并使用无锁队列来缩短 I/O 路径、降低上下文切换频率和减少内存拷贝。实验结果显示，与挂载常规云硬盘的虚拟机相比，使用这种加速方案的虚拟机的读取 IOPS 和写入 IOPS 分别增加了 32.75% 和 549.02% ，读取带宽和写入带宽分别增加了 40.73% 和 35.18% ，读取延迟和写入延迟分别减少了 32% 和 18.81% 。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Yeohyeon Park 等人 [<sup>10</sup>](#refer-anchor-10) 利用 SPDK 设计了一个网络键值存储（network key-value store），该存储具有键值接口，完全避免了操作系统文件系统的软件层开销，并允许客户端通过计算机网络访问<key, value>元组，就像访问本地键值存储一样。研究还揭示了该存储的实现可行性。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Yeohyeon Park 等人 [<sup>11</sup>](#refer-anchor-11) 利用 SPDK 设计了一个网络键值存储（network key-value store），该存储具有键值接口，完全避免了操作系统文件系统的软件层开销，并允许客户端通过计算机网络访问<key, value>元组，就像访问本地键值存储一样。研究还揭示了该存储的实现可行性。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;总之，通过使用 SPDK ，开发者可以实现高性能的存储应用程序。SPDK 的设计理念是尽量减少不必要的中间层和复杂性，以降低开销并提高性能。它提供了一套丰富的工具和库，使开发者能够更好地利用现代存储设备的潜力，从而构建出高效可靠的存储解决方案。
 
@@ -851,36 +853,40 @@ QEMU 客户端：（暂未使用）
 
 <div id="refer-anchor-2"></div>
 
-[2] Hat R. Linux Multipathing[C]//Linux Symposium. 2005: 147.
+[2] Peng Q, Walid A, Hwang J, et al. Multipath TCP: Analysis, design, and implementation[J]. IEEE/ACM Transactions on networking, 2014, 24(1): 596-609.
 
 <div id="refer-anchor-3"></div>
 
-[3] MICHAEL T, KABIR R, GILES J, et al. Configuring Linux to Enable Multipath I/O[J].
+[3] Hat R. Linux Multipathing[C]//Linux Symposium. 2005: 147.
 
 <div id="refer-anchor-4"></div>
 
-[4] 谭毓安, 朱立谷. 一个 Linux 多路径磁盘过滤驱动程序[J]. 计算机工程, 2006, 32(9): 230-232.
+[4] MICHAEL T, KABIR R, GILES J, et al. Configuring Linux to Enable Multipath I/O[J].
 
 <div id="refer-anchor-5"></div>
 
-[5] 谭毓安, 朱立谷, 曹元大. 存储区域网络中路径容错及负载均衡的研究[J]. 计算机工程, 2006, 32(12): 32-33.
+[5] 谭毓安, 朱立谷. 一个 Linux 多路径磁盘过滤驱动程序[J]. 计算机工程, 2006, 32(9): 230-232.
 
 <div id="refer-anchor-6"></div>
 
-[6] Anderson M, Mansfield P. SCSI mid-level multipath[C]//Linux Symposium. 2003: 23.
+[6] 谭毓安, 朱立谷, 曹元大. 存储区域网络中路径容错及负载均衡的研究[J]. 计算机工程, 2006, 32(12): 32-33.
 
 <div id="refer-anchor-7"></div>
 
-[7] Yang Z, Harris J R, Walker B, et al. SPDK: A development kit to build high performance storage applications[C]//2017 IEEE International Conference on Cloud Computing Technology and Science (CloudCom). IEEE, 2017: 154-161.
+[7] Anderson M, Mansfield P. SCSI mid-level multipath[C]//Linux Symposium. 2003: 23.
 
 <div id="refer-anchor-8"></div>
 
-[8] Yang Z, Liu C, Zhou Y, et al. Spdk vhost-nvme: Accelerating i/os in virtual machines on nvme ssds via user space vhost target[C]//2018 IEEE 8th International Symposium on Cloud and Service Computing (SC2). IEEE, 2018: 67-76.
+[8] Yang Z, Harris J R, Walker B, et al. SPDK: A development kit to build high performance storage applications[C]//2017 IEEE International Conference on Cloud Computing Technology and Science (CloudCom). IEEE, 2017: 154-161.
 
 <div id="refer-anchor-9"></div>
 
-[9] He J, Gong W, Qi K, et al. Storage I/O Acceleration Scheme Based on SPDK in OpenStack Cloud Platform[C]//2022 4th International Academic Exchange Conference on Science and Technology Innovation (IAECST). IEEE, 2022: 792-795.
+[9] Yang Z, Liu C, Zhou Y, et al. Spdk vhost-nvme: Accelerating i/os in virtual machines on nvme ssds via user space vhost target[C]//2018 IEEE 8th International Symposium on Cloud and Service Computing (SC2). IEEE, 2018: 67-76.
 
 <div id="refer-anchor-10"></div>
 
-[10] Park Y, Lee C G, Kim K, et al. Enabling a Network Key-Value Store with a Key-Value Storage Interface Using the SPDK[J].
+[10] He J, Gong W, Qi K, et al. Storage I/O Acceleration Scheme Based on SPDK in OpenStack Cloud Platform[C]//2022 4th International Academic Exchange Conference on Science and Technology Innovation (IAECST). IEEE, 2022: 792-795.
+
+<div id="refer-anchor-11"></div>
+
+[11] Park Y, Lee C G, Kim K, et al. Enabling a Network Key-Value Store with a Key-Value Storage Interface Using the SPDK[J].
