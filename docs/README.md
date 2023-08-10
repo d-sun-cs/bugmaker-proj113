@@ -13,17 +13,17 @@ h3 {
     padding-bottom:20px;
     font-size: 150%;  /* 目录文字大小 */
 }
-</style> -->
+</style>
 
-<!-- <font size=6>  **SPDK 用户态 IO 多路径软件项目文档**   </font> -->
+<font size=6>  **SPDK 用户态 IO 多路径软件项目文档**   </font>
 
-<!-- <font size=5>  **目录**  </font> -->
+<font size=5>  **目录**  </font>
 
-<!-- [TOC] -->
+[TOC]
 
-<!-- <div STYLE="page-break-after: always;"></div> -->
+<div STYLE="page-break-after: always;"></div> -->
 
-# SPDK 用户态 IO 多路径软件项目文档 </font>
+<!-- # SPDK 用户态 IO 多路径软件项目文档 </font> -->
 
 ## 1 概述
 
@@ -143,7 +143,7 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;本项目基于对spdk库函数的劫持以及动态链接完成，主要框架如下图所示，
 
-<div style="align-text: center">![总体框架](./assets/general_framework.png)</div>
+</div>![总体框架](./assets/general_framework.png)
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们所有的操作几乎都在上图中的**our work**中进行，其中，我们截取了spdk中的spdk_bdev_register函数，增加了以下额外操作：
 
