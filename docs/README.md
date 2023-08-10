@@ -31,7 +31,11 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;存储区域网络（Storage Area Network，SAN）是企业最常用的后端存储架构，适用于**高吞吐量**和**低延迟**的业务，已经成为现代科技领域中不可或缺的重要技术。SAN 是一种连接**服务器**和**存储设备**的专用网络，其基本结构如图1所示。该技术把系统拆分为**计算结点、存储结点**两大模块，并将两者分别部署，以实现**计算功能和存储功能的解耦合**，从而在充分满足用户**高存储量需求**的同时，兼顾**应用程序性能**的提升，为用户提供了灵活、高效、安全、便利、可扩展的计算环境与计算模式。
 
+<div style="text-align: center">
+
 ![](./assets/fig1-SAN.png)
+
+</div>
 
 <div style="text-align: center">图1 SAN 基本结构</div>
 
@@ -54,23 +58,35 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图3所示，在存储结点，可以使用 SPDK NVMe-oF Target 提供远程的 IO 功能，在计算结点，可以使用 QEMU + SPDK Vhost Target 为虚拟机处理 IO，其中 SPDK Vhost Target 既作为半虚拟化 QEMU 进行磁盘 IO 的后端，又负责连接远程存储结点的 SPDK NVMe-oF Target，从而**绕开主机内核**，大为缩短 IO 路径。
 
+<div style="text-align: center">
+
 ![](./assets/fig2-SPDK_arch.png)
+
+</div>
 
 <div style="text-align: center">图2 SPDK 架构</div>
 
+<div style="text-align: center">
+
 ![](./assets/fig3-mp1.png)
+
+</div>
 
 <div style="text-align: center">图3 SPDK 原生多路径</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;然而，**现阶段工业界还非常缺乏用户态下的 IO 多路径软件**。这就意味着，相比于内核态驱动，用户态驱动的 SPDK 虽然可以使用 `vhost-user` 协议缩短虚拟机的 IO 路径、提高闪存读写效率，但其不再经过主机内核，没有**内核通用多路径功能**的支持。这会导致系统容易出现 IO 路径选择不当、IO 分配不均和单条路径故障导致 IO 彻底断开等问题。
 
+<div style="text-align: center">
+
 ![](./assets/fig4-mp2.png)
+
+</div>
 
 <div style="text-align: center">图4 引入 <code>sump</code> 后的 SPDK 多路径</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;基于以上背景，本项目开发了一套 SPDK 用户态 IO 多路径软件 `sump` (SPDK-USERSPACE-MULTI-PATH) ，在虚拟化场景下为 SAN 提供高效、可靠、稳定的使用体验。如图4所示，`sump` 借鉴了 Linux 内核的多路径方案，在虚拟化云计算场景下管理多条 IO 路径，从而既能利用 SPDK 用户态驱动提高 IO 效率，又能通过多路径软件管理提高 IO 路径的可用性和可靠性。
 
-###  1.2 总体目标
+### 1.2 总体目标
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;本项目基于 `SPDK` 框架，在**虚拟化场景**下构建**用户态** IO 多路径软件，为 SPDK 架构下的系统提供**更可靠、更安全**的数据传输服务。本项目通过劫持动态链接库的方式，在无侵入、不修改 SPDK 原本代码的基础上，为 SPDK 扩展一个用户态多路径组件，这个模块依然运行在用户态下，拦截 SPDK 原生组件创建的远程 IO 路径，并将其统一管理，聚合成一条高效可靠的路径，再提供给 SPDK 原生模块，让其像使用原生 IO 路径一样的方式使用这条聚合多路径。
 
@@ -87,9 +103,9 @@ h3 {
     - 远端存储常用的两种协议 `iscsi` 、`nvmf` 都应当能支持。因此所开发的多路径软件**不应该同具体协议耦合在一起**。
     - 开发**独立组件**，最终形成一个独立运行的进程。因此需要对原有 `SPDK` 框架进行**零侵入式**修改。为了实现这一点，可以使用**劫持动态链接库**的方式将本项目所开发出的独立组件嵌入到 `vhost` 进程中，拦截原有 IO ，重新下发新的 IO 。
 
-###  1.3 研究现状调研
+### 1.3 研究现状调研
 
-####  1.3.1 Linux 内核多路径软件技术
+#### 1.3.1 Linux 内核多路径软件技术
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Linux 内核多路径软件技术，也称为多路径 IO 技术（Multipath IO），是一种用于增强数据存储系统可靠性和性能的技术。它允许多个物理路径同时连接到存储设备，通过多个路径传输数据，从而提供冗余和负载均衡的功能。这意味着即使一个路径出现故障，系统仍然能够通过其他可用路径继续进行数据传输，而无需中断服务。
 
@@ -111,7 +127,7 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;总之，Linux 内核 IO 多路径软件技术是一种通过创建虚拟设备并利用设备映射器子系统来实现数据存储系统的冗余和负载均衡的技术。它使用多个物理路径连接到存储设备，并根据负载均衡策略选择路径来处理 IO 请求。当一个路径发生故障时，多路径 IO 能够自动切换到备用路径，保证数据传输的连续性，减少系统中断和数据丢失的风险。此外，多路径 IO 还可以通过在多个路径上分布 IO 负载来提高性能，从而提升存储系统的整体吞吐量。多路径 IO 技术提高了系统的可用性、容错能力和性能，是数据存储系统中重要的软件技术之一。
 
-####  1.3.2 SPDK 技术
+#### 1.3.2 SPDK 技术
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SPDK（Storage Performance Development Kit） [<sup>8</sup>](#refer-anchor-8) 是一个由英特尔开源的技术项目，旨在提供高性能的存储系统开发工具。SPDK 的设计目标是最大限度地减少存储系统软件栈的开销，减少 I/O 路径中不必要的开销和复制操作，以实现更低的延迟和更高的吞吐量，充分利用现代存储设备的性能潜力。
 
@@ -137,15 +153,25 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;总之，通过使用 SPDK ，开发者可以实现高性能的存储应用程序。SPDK 的设计理念是尽量减少不必要的中间层和复杂性，以降低开销并提高性能。它提供了一套丰富的工具和库，使开发者能够更好地利用现代存储设备的潜力，从而构建出高效可靠的存储解决方案。
 
-##  2 系统设计
+## 2 系统设计
 
-##  3 系统实现
+### 2.1 多路径功能设计
 
-###  3.1 整体框架
+### 2.2 无侵入地模块化增量开发
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;本项目基于对spdk库函数的劫持以及动态链接完成，主要框架如下图所示，
+### 2.3 
 
-</div>![总体框架](./assets/general_framework.png)
+## 3 系统实现
+
+### 3.1 整体框架
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;本项目基于对spdk库函数的劫持以及动态链接完成，主要框架如下图所示：
+
+<div style="text-align: center">
+
+![总体框架](./assets/general_framework.png)
+
+</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们所有的操作几乎都在上图中的**our work**中进行，其中，我们截取了spdk中的spdk_bdev_register函数，增加了以下额外操作：
 
@@ -156,9 +182,9 @@ h3 {
 
 ![实现框架](./assets/implementation_framework.png)
 
-###  3.2 组织模式
+### 3.2 组织模式
 
-####  3.2.1 设备组织模式
+#### 3.2.1 设备组织模式
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如下图所示，属于同一个uuid的设备（路径）被聚合为一个ump_bdev，每个ump_bdev都有一个尾队列用于组织所有设备（bdev），尾队列的每个元素对应一个spdk_list_bdev结构体。同时，所有被聚合过的设备（ump_bdev）也是通过尾队列组织起来的，这个尾队列被封装到ump_bdev_manage结构体这一全局变量中。
 
@@ -182,7 +208,7 @@ h3 {
   - 主要字段：
     - ump_bdev_list：一个尾队列，用于组织被聚合后的所有设备；
 
-####  3.2.2 路径组织模式
+#### 3.2.2 路径组织模式
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如下图所示，一个聚合后的mbdev设备的所有io路径是通过一个尾队列来组织的，当提交I/O请求时，系统会从中选取一条路径用于实现。
 
@@ -201,11 +227,11 @@ h3 {
   - 主要字段：
     - iopath_list：一个尾队列，用于组织一个ump_bdev设备的路径；
 
-###  3.3 注册模块
+### 3.3 注册模块
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;正如 `3.1 整体框架` 中所示，本项目首先会截取spdk中的spdk_bdev_register函数，进而实现对spdk中的各个bdev设备进行重新组织，并更改IO操作的函数表，进而实现路径聚合等一系列功能。下面对我们重新实现的spdk_bdev_register函数进行解析。
 
-####  3.3.1 spdk_bdev_register函数：
+#### 3.3.1 spdk_bdev_register函数：
 
 - 主要功能：组织用户注册的设备，其中uuid相同的设备会被聚合在一起
 
@@ -265,7 +291,7 @@ h3 {
   }
   ```
 
-####  3.3.2 其他辅助函数：
+#### 3.3.2 其他辅助函数：
 
 1. get_ump_bdev_by_uuid
 
@@ -435,11 +461,11 @@ h3 {
 
      
 
-###  3.4 I/O操作模块
+### 3.4 I/O操作模块
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;spdk中的块设备后端的函数表（spdk_bdev结构体的fn_table成员）提供了一组允许与后端通信的API，其中主要的读/写API是通过submit_request来实现的。因此，为了截取I/O请求，以自己的逻辑实现路径下发，进而实现路径选择和I/O加速等功能。正如 `3.1 整体框架` 中的实现框架所示，我们实现了自己的函数表umplib_fn_table，并在设备构造时将其赋值给spdk_bdev结构体的fn_table成员。
 
-####  3.4.1 函数表
+#### 3.4.1 函数表
 
 - 全局静态变量umplib_fn_table
 
@@ -465,7 +491,7 @@ h3 {
   - write_config_json：将特定bdev的RPC配置输出到JSON流（可选）
   - get_spin_time：获取每个I/O通道的spin时间（以微秒为单位，可选）
 
-####  3.4.2 ump_bdev_io_completion_ctx结构体
+#### 3.4.2 ump_bdev_io_completion_ctx结构体
 
 为了实现I/O的异步操作，减少等待时间，我们需要在I/O请求完成时，调用回调函数进行下一步处理，在这个过程中有一些变量需要进行保存传递。为此我们声明了ump_bdev_io_completion_ctx结构体，用于封装上下文，保存必要信息，并将其作为参数传递给回调函数。该结构体各参数如下：
 
@@ -474,7 +500,7 @@ h3 {
 - real_caller_ctx：指针类型，指向真正的回调函数参数
 - real_completion_cb：真正的块设备I/O完成后的回调函数
 
-####  3.4.3 ump_bdev_submit_request函数
+#### 3.4.3 ump_bdev_submit_request函数
 
 在函数表各函数中，对我们最重要的是submit_request，即我们实现的ump_bdev_submit_request函数
 
@@ -591,7 +617,7 @@ h3 {
 
 
 
-##  4 成果展示
+## 4 成果展示
 
 <a href="#/?id=_40-环境搭建">环境搭建 </a>部分是为了展示而做准备，可以直接看最终展示部分：
 
@@ -600,7 +626,7 @@ h3 {
 - <a href="#/?id=_43-故障容忍展示">故障容忍展示 </a>
 - <a href="#/?id=_44-负载均衡展示">负载均衡展示 </a>
 
-###  4.0 环境搭建
+### 4.0 环境搭建
 
 将 SPDK 编译成动态库：
 
@@ -738,7 +764,7 @@ QEMU 客户端：（暂未使用）
    -nographic
    ```
 
-###  4.1 劫持动态库展示
+### 4.1 劫持动态库展示
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如果直接启动原生 SPDK Vhost Target，终端输出如下：
 
@@ -758,7 +784,7 @@ QEMU 客户端：（暂未使用）
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由此可见，我们能成功 SPDK Vhost Target 的劫持动态链接库，并让模块正常运行。
 
-###  4.2 路径聚合展示
+### 4.2 路径聚合展示
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;首先按照<a href="#/?id=_40-环境搭建">环境搭建</a>部分配置好作为远端存储结点的 NVMe-oF：
 
@@ -788,7 +814,7 @@ QEMU 客户端：（暂未使用）
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;因为连接的是同一块 NVMe 硬盘，所以 uuid 都是相同的，我们会把具有相同 uuid 的 `bdev` 聚合成一块，所以这些现象是符合预期的。
 
-###  4.3 故障容忍展示
+### 4.3 故障容忍展示
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;继续以<a href="#/?id=_42-路径聚合展示">路径聚合展示</a>部分搭建的场景举例，如果直接使用原生的 SPDK Vhost Target，将连接的一条 IO 路径挂载到 `nbd` 硬盘上：
 
@@ -831,7 +857,7 @@ QEMU 客户端：（暂未使用）
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由此可见，我们的多路径软件具有一定的故障容忍功能，这是原生 SPDK 组件所缺少的。
 
-###  4.4 负载均衡展示
+### 4.4 负载均衡展示
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;继续以<a href="#/?id=_42-路径聚合展示">路径聚合展示</a>部分搭建的场景举例，通过劫持动态链接库，注入我们 `sump` 模块后启动 SPDK Vhost Target，将聚合好的 `sump` 挂载到同样的 `nbd` 硬盘上。
 
@@ -841,13 +867,13 @@ QEMU 客户端：（暂未使用）
 
 ![](./assets/balance1.png)
 
-##  5 总结与反思
+## 5 总结与反思
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在竞赛初期阶段，SPDK 多路径软件实施的主要难点在于，对于 SPDK 构架以及相关思想的理解，重点在于理清 SPDK 下发 IO、处理 IO、响应 IO、返回 IO 的一系列流程，还需要学习好其中涉及到的 `bdev`、`io_channel`、`io_device` 等等数据结构，要对其进行灵活的使用，也要处理好在 IO 传递过程中的各种上下文，保证必要 IO 数据信息的正确流动，从而能更好地处理 IO，将多路径软件更灵活更方便地嵌入到 SPDK 框架中。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为更好地发挥多路径软件的优势，接下来，我们还需要继续深入理解 SPDK 对于 IO 的封装，寻找其中可以优化利用的部分。同时也需要进一步理解内核多路径软件的技术重点，将其合理地迁移到云计算虚拟化的场景下，让用户态多路径软件更加具有可用性。
 
-##  6 主要参考文献及出处
+## 6 主要参考文献及出处
 
 <div id="refer-anchor-1"></div>
 
