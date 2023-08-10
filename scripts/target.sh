@@ -1,32 +1,55 @@
 #! /bin/bash
 
 # 0. 路径设置等
-cd /home/bugmaker/Projects/spdk/module/sump/scripts/
+cd /home/bugmaker/Projects/spdk/module/sump/scripts
 . kill.sh
 kill_all "nvmf_tgt"
 cd ../../../
 
+addr=127.0.0.1                               # -a 地址,，如10.251.176.136
+path_num=4                                      # -p 路径条数
+
+
+# 获取参数
+while getopts "a:p:h" arg #选项后面的冒号表示该选项需要参数
+do
+        case $arg in
+             a)
+                addr=$OPTARG
+                ;;
+             h)
+                echo "-a                The address of the storage target."
+                echo "-h                Print this help message."
+                echo "-p                The number of paths." 
+                ;;
+             p)
+                path_num=$OPTARG
+                ;;
+             ?)  #当有不认识的选项的时候arg为?
+            echo "unkonw argument"
+        exit 1
+        ;;
+        esac
+done
+
 # 1. 启动存储端
-sudo ./build/bin/nvmf_tgt -m 0x1 -r /var/tmp/nvmf.sock &
+./build/bin/nvmf_tgt -m 0x1 -r /var/tmp/nvmf.sock &
 sleep 1
 
-# 2. 启动tcp
-sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_create_transport -t tcp
-# 3. 创建 块设备
-# sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock bdev_nvme_attach_controller -b NVMe0 -t PCIe -a 0000:02:00.0
-sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock bdev_malloc_create 512 512 -b Malloc0
+./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_create_transport -t tcp
 
-# 4. 创建 NVMe-oF Subsystem 1 与监听端口
-sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_create_subsystem -a nqn.2016-06.io.spdk:cnode1
+# 2. 创建 NVMe-oF Subsystem 与监听端口
+./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_create_subsystem -a nqn.2016-06.io.spdk:cnode1
+for i in $(seq 1 ${path_num})
+do
+    ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_add_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a ${addr} -f ipv4 -s 442`expr $i - 1`
+done
 
-sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_add_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a 10.251.176.136 -f ipv4 -s 4420
+# 3. 创建 块设备并加入 NVMe-oF Subsystem
+ ./scripts/rpc.py -s /var/tmp/nvmf.sock bdev_nvme_attach_controller -b NVMe0 -t PCIe -a 0000:02:00.0
 
-sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_add_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a 10.251.176.136 -f ipv4 -s 4421
+ ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_add_ns nqn.2016-06.io.spdk:cnode1 NVMe0n1
 
-sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_add_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a 10.251.176.136 -f ipv4 -s 4422
+# ./scripts/rpc.py -s /var/tmp/nvmf.sock bdev_malloc_create 64 512 -b Malloc0
 
-sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_add_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a 10.251.176.136 -f ipv4 -s 4423
-
-# 5. 连接块设备与NVMe-oF Subsystem
-# sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_add_ns nqn.2016-06.io.spdk:cnode1 NVMe0n1
-sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_add_ns nqn.2016-06.io.spdk:cnode1 Malloc0
+# ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_add_ns nqn.2016-06.io.s pdk:cnode1 Malloc0

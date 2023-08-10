@@ -1,0 +1,561 @@
+Starting up http-server, serving ./
+
+http-server version: 14.1.1
+
+http-server settings: 
+CORS: disabled
+Cache: 3600 seconds
+Connection Timeout: 120 seconds
+Directory Listings: visible
+AutoIndex: visible
+Serve GZIP Files: false
+Serve Brotli Files: false
+Default File Extension: none
+
+Available on:
+  http://127.0.0.1:8080
+  http://10.251.176.136:8080
+Hit CTRL-C to stop the server
+
+[2023-08-10T10:53:07.927Z]  "GET /" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+(node:39481) [DEP0066] DeprecationWarning: OutgoingMessage.prototype._headers is deprecated
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[2023-08-10T10:53:07.968Z]  "GET /" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:15.582Z]  "GET /" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:15.983Z]  "GET /README.md" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.071Z]  "GET /assets/fig1-SAN.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.075Z]  "GET /assets/fig2-SPDK_arch.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.086Z]  "GET /assets/fig3-mp1.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.088Z]  "GET /assets/fig4-mp2.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.090Z]  "GET /assets/implementation_framework.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.092Z]  "GET /assets/device_organization_pattern.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.097Z]  "GET /assets/path_organization_pattern.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.110Z]  "GET /assets/spdk_bdev_register.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.118Z]  "GET /assets/ump_bdev_construct.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.121Z]  "GET /assets/submit_request.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.131Z]  "GET /assets/boot1.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.139Z]  "GET /assets/boot2.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.141Z]  "GET /assets/boot3.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.155Z]  "GET /assets/agrg1.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.157Z]  "GET /assets/agrg2.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.157Z]  "GET /assets/agrg3.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.163Z]  "GET /assets/agrg4.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.171Z]  "GET /assets/agrg5.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.178Z]  "GET /assets/agrg6.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.204Z]  "GET /assets/fault1.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.205Z]  "GET /assets/fault2.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.206Z]  "GET /assets/fault3.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.207Z]  "GET /assets/fault4.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.214Z]  "GET /assets/fault5.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.215Z]  "GET /assets/fault6.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.248Z]  "GET /assets/fault8.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.249Z]  "GET /assets/fault9.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.251Z]  "GET /assets/balance1.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.302Z]  "GET /favicon.ico" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:53:16.305Z]  "GET /favicon.ico" Error (404): "Not found"
+[2023-08-10T10:53:16.814Z]  "GET /README.md" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:16.901Z]  "GET /assets/fig1-SAN.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:16.904Z]  "GET /assets/fig2-SPDK_arch.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:16.905Z]  "GET /assets/fig3-mp1.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:16.932Z]  "GET /assets/fig4-mp2.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:17.154Z]  "GET /assets/implementation_framework.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:17.156Z]  "GET /assets/device_organization_pattern.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:17.160Z]  "GET /assets/path_organization_pattern.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:17.182Z]  "GET /assets/spdk_bdev_register.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:17.183Z]  "GET /assets/ump_bdev_construct.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:17.186Z]  "GET /assets/submit_request.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:17.209Z]  "GET /assets/boot1.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:17.210Z]  "GET /assets/boot2.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:17.211Z]  "GET /assets/boot3.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:17.232Z]  "GET /assets/agrg1.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:17.235Z]  "GET /assets/agrg2.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:17.238Z]  "GET /assets/agrg3.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:17.259Z]  "GET /assets/agrg5.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:17.260Z]  "GET /assets/agrg4.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:17.274Z]  "GET /assets/agrg6.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:17.286Z]  "GET /assets/fault1.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:17.288Z]  "GET /assets/fault2.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:17.294Z]  "GET /assets/fault3.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:17.320Z]  "GET /assets/fault4.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:17.321Z]  "GET /assets/fault5.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:17.322Z]  "GET /assets/fault6.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:17.350Z]  "GET /assets/fault8.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:17.360Z]  "GET /assets/fault9.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:17.361Z]  "GET /assets/balance1.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:24.547Z]  "GET /" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:26.352Z]  "GET /" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:53:30.933Z]  "GET /" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:54:36.248Z]  "GET /" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.399Z]  "GET /README.md" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.545Z]  "GET /assets/fig1-SAN.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.547Z]  "GET /assets/fig3-mp1.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.550Z]  "GET /assets/fig2-SPDK_arch.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.551Z]  "GET /assets/fig4-mp2.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.552Z]  "GET /assets/implementation_framework.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.553Z]  "GET /assets/device_organization_pattern.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.556Z]  "GET /assets/path_organization_pattern.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.556Z]  "GET /assets/spdk_bdev_register.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.564Z]  "GET /assets/ump_bdev_construct.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.564Z]  "GET /assets/submit_request.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.565Z]  "GET /assets/boot1.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.565Z]  "GET /assets/boot2.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.566Z]  "GET /assets/boot3.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.566Z]  "GET /assets/agrg1.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.571Z]  "GET /assets/agrg2.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.572Z]  "GET /assets/agrg3.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.572Z]  "GET /assets/agrg4.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.572Z]  "GET /assets/agrg5.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.574Z]  "GET /assets/agrg6.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.574Z]  "GET /assets/fault1.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.579Z]  "GET /assets/fault2.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.581Z]  "GET /assets/fault3.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.581Z]  "GET /assets/fault4.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.582Z]  "GET /assets/fault5.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.582Z]  "GET /assets/fault6.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.583Z]  "GET /assets/fault8.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.585Z]  "GET /assets/fault9.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:54:36.588Z]  "GET /assets/balance1.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:55:13.722Z]  "GET /" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:55:27.331Z]  "GET /" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T10:56:00.549Z]  "GET /" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:56:02.853Z]  "GET /" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:56:58.195Z]  "GET /" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T10:56:59.462Z]  "GET /" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:14.122Z]  "GET /" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.042Z]  "GET /README.md" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.091Z]  "GET /assets/fig1-SAN.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.094Z]  "GET /assets/fig2-SPDK_arch.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.094Z]  "GET /assets/fig3-mp1.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.118Z]  "GET /assets/fig4-mp2.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.118Z]  "GET /assets/implementation_framework.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.123Z]  "GET /assets/device_organization_pattern.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.142Z]  "GET /assets/path_organization_pattern.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.152Z]  "GET /assets/spdk_bdev_register.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.153Z]  "GET /assets/ump_bdev_construct.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.162Z]  "GET /assets/submit_request.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.173Z]  "GET /assets/boot1.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.177Z]  "GET /assets/boot2.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.179Z]  "GET /assets/boot3.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.196Z]  "GET /assets/agrg1.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.202Z]  "GET /assets/agrg2.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.206Z]  "GET /assets/agrg3.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.223Z]  "GET /assets/agrg4.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.232Z]  "GET /assets/agrg5.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.238Z]  "GET /assets/agrg6.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.247Z]  "GET /assets/fault1.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.275Z]  "GET /assets/fault2.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.275Z]  "GET /assets/fault3.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.280Z]  "GET /assets/fault4.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.299Z]  "GET /assets/fault5.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.315Z]  "GET /assets/fault6.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.326Z]  "GET /assets/fault8.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.336Z]  "GET /assets/fault9.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:19.360Z]  "GET /assets/balance1.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:03:22.535Z]  "GET /" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:05:40.583Z]  "GET /" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.793Z]  "GET /README.md" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.832Z]  "GET /assets/fig1-SAN.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.840Z]  "GET /assets/fig2-SPDK_arch.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.845Z]  "GET /assets/fig3-mp1.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.845Z]  "GET /assets/fig4-mp2.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.847Z]  "GET /assets/implementation_framework.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.847Z]  "GET /assets/device_organization_pattern.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.848Z]  "GET /assets/path_organization_pattern.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.861Z]  "GET /assets/spdk_bdev_register.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.865Z]  "GET /assets/ump_bdev_construct.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.869Z]  "GET /assets/submit_request.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.869Z]  "GET /assets/boot1.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.872Z]  "GET /assets/boot2.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.880Z]  "GET /assets/boot3.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.880Z]  "GET /assets/agrg1.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.892Z]  "GET /assets/agrg2.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.892Z]  "GET /assets/agrg3.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.892Z]  "GET /assets/agrg4.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.896Z]  "GET /assets/agrg5.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.912Z]  "GET /assets/agrg6.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.926Z]  "GET /assets/fault1.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.933Z]  "GET /assets/fault2.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.935Z]  "GET /assets/fault3.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.937Z]  "GET /assets/fault4.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.949Z]  "GET /assets/fault5.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.949Z]  "GET /assets/fault6.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.949Z]  "GET /assets/fault8.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.952Z]  "GET /assets/fault9.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:40.976Z]  "GET /assets/balance1.png" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:41.804Z]  "GET /favicon.ico" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:05:41.804Z]  "GET /favicon.ico" Error (404): "Not found"
+[2023-08-10T11:06:40.332Z]  "GET /" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:07:41.743Z]  "GET /" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:08:10.159Z]  "GET /" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:10:50.085Z]  "GET /" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:12:09.132Z]  "GET /" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:14:46.653Z]  "GET /" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36 Edg/115.0.1901.200"
+[2023-08-10T11:15:47.888Z]  "GET /" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:16:02.249Z]  "GET /" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[2023-08-10T11:19:44.772Z]  "GET /" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36"
+[32mServing "/home/bugmaker/Projects/spdk/module/sump/docs" at http://10.251.176.136:8080[39m
+[36mReady for changes[39m
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[0mGET /favicon.ico [33m404[0m 6.116 ms - 150[0m
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[32mServing "/home/bugmaker/Projects/spdk/module/sump/docs" at http://10.251.176.136:8080[39m
+[36mReady for changes[39m
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[0mGET /favicon.ico [33m404[0m 4.850 ms - 150[0m
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[0mGET /favicon.ico [33m404[0m 0.636 ms - 150[0m
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/assets/总分图.png
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/assets/fig5-sump_arch.png
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/assets/总分图.png
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[0mGET /assets/f [33m404[0m 0.447 ms - 147[0m
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[0mGET /assets/f [33m404[0m 0.441 ms - 147[0m
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[0mGET /assets/f [33m404[0m 0.321 ms - 147[0m
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[0mGET /assets/fig [33m404[0m 0.253 ms - 149[0m
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[0mGET /assets/fig [33m404[0m 0.306 ms - 149[0m
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[0mGET /assets/fig [33m404[0m 0.181 ms - 149[0m
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[0mGET /assets/fig5 [33m404[0m 0.408 ms - 150[0m
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[0mGET /assets/fig5 [33m404[0m 0.400 ms - 150[0m
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[0mGET /assets/fig5 [33m404[0m 0.581 ms - 150[0m
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out

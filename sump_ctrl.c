@@ -2,7 +2,7 @@
 /* 全局变量，保存所有的ump_channel */
 extern TAILQ_HEAD(, ump_bdev_channel) g_ump_bdev_channels;
 // 添加两个变量，用于统计每条路径的io次数
-uint64_t count[4];
+uint64_t count[16];
 struct spdk_poller * io_count_poller;
 
 
@@ -87,6 +87,8 @@ struct ump_bdev_iopath *ump_bdev_find_iopath(struct ump_bdev_channel *ump_channe
     iopath = ump_find_iopath_random_weight_static(ump_channel);
 #elif HASH
     iopath = ump_find_iopath_hash(ump_channel, bdev_io);
+#else
+    iopath = ump_find_iopath_round_robin(ump_channel);
 #endif
     // sump_printf("%s's IO channel is chosen\n", iopath->bdev->name);
     return iopath;
@@ -96,7 +98,7 @@ struct ump_bdev_iopath *ump_find_iopath_round_robin(struct ump_bdev_channel *ump
 {
     // sd
     static int turn = 0;
-    struct ump_bdev_iopath *iopath, *iopath1, *iopath2;
+    struct ump_bdev_iopath *iopath;
     // iopath1 = (struct ump_bdev_iopath *)((&ump_channel->iopath_list)->tqh_last);
     // if (iopath1)
     // {

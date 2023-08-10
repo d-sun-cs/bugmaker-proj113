@@ -240,7 +240,7 @@ extern struct ump_bdev_manage ump_bdev_manage;
 extern int (*real_spdk_bdev_register)(struct spdk_bdev *bdev);
 // /* 全局变量，劫持spdk_nvme_ctrlr_reconnect_poll_async函数，用于实现failback */
 // extern int (*real_spdk_nvme_ctrlr_reconnect_poll_async)(struct spdk_nvme_ctrlr *ctrlr);
-extern uint64_t count[4];
+extern uint64_t count[16];
 
 
 /* sump_data.c */

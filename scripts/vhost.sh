@@ -10,9 +10,10 @@ addr=127.0.0.1                                  # -a 地址,，如10.251.176.136
 log_path=""                                     # -l 日志输出路径
 fio=""                                          # -q nbd or qemu
 subsystem_name="nqn.2016-06.io.spdk:cnode1"     # -n 子系统名字
+path_num=4                                      # -p 路径条数
 
 # 1. 获取参数
-while getopts "m:a:q:l:h" arg #选项后面的冒号表示该选项需要参数
+while getopts "m:a:q:l:p:h" arg #选项后面的冒号表示该选项需要参数
 do
         case $arg in
              a)
@@ -24,6 +25,7 @@ do
                 echo "-l                The path of log file.(include file name)"
                 echo "-m                The algorithm of load balancing.(TIME,ROBIN,QUEUE,RANDOM,WEIGHT,HASH)" 
                 echo "-n                The name of subsystem." 
+                echo "-p                The number of paths." 
                 echo "-q                I/O method. (nbd or qemu)"
                 ;;
              l)
@@ -34,6 +36,9 @@ do
                 ;;
              n)
                 subsystem_name=$OPTARG
+                ;;
+             p)
+                path_num=$OPTARG
                 ;;
              q)
                 fio=$OPTARG
@@ -63,7 +68,7 @@ cd ../
 # sudo make install
 # cd ../
 
-sudo make ${method}
+make ${method}
 
 # 3. 运行主机端，启动vhost
 if [[ ${log_path} = "" ]]
@@ -79,13 +84,18 @@ sleep 1
 cd ../../
 
 # 4. 启动 vhost 之后 连接存储端 
-sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b ump1_0 -t tcp -a ${addr} -f ipv4 -s 4420 -n ${subsystem_name}
+for i in $(seq 1 ${path_num})
+do
+    ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b ump1_0 -t tcp -a ${addr} -f ipv4 -s 442`expr $i - 1` -n ${subsystem_name}
+    # echo $?
+done
+# ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b ump1_0 -t tcp -a ${addr} -f ipv4 -s 4420 -n ${subsystem_name}
 
-sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b ump1_1 -t tcp -a ${addr} -f ipv4 -s 4421 -n ${subsystem_name}
+# ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b ump1_1 -t tcp -a ${addr} -f ipv4 -s 4421 -n ${subsystem_name}
 
-sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b ump1_2 -t tcp -a ${addr} -f ipv4 -s 4422 -n ${subsystem_name}
+# ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b ump1_2 -t tcp -a ${addr} -f ipv4 -s 4422 -n ${subsystem_name}
 
-sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b ump1_3 -t tcp -a ${addr} -f ipv4 -s 4423 -n ${subsystem_name}
+# ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b ump1_3 -t tcp -a ${addr} -f ipv4 -s 4423 -n ${subsystem_name}
 
 # 5. 挂载
 if [[ ${fio} = "qemu" ]]
@@ -95,7 +105,7 @@ else                        # 默认为nbd
     sudo modprobe nbd
     bdev_output=`./scripts/rpc.py -s /var/tmp/vhost.sock bdev_get_bdevs | grep "name" | awk '{print $2}'`
     i=0
-    echo $bdev_output
+    # echo $bdev_output
     for bdev in $bdev_output
     do
         if [ `expr $i % 2` == 0 ]
