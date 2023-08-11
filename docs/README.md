@@ -23,7 +23,7 @@ h3 {
 
 <div STYLE="page-break-after: always;"></div> -->
 
-# SPDK 用户态 IO 多路径软件项目文档 </font>
+# SPDK 用户态 IO 多路径软件项目文档
 
 ## 1 概述
 
@@ -180,7 +180,7 @@ h3 {
 
 </div>
 
-<div style="text-align: center">图5 SPDK 原生多路径</div>
+<div style="text-align: center"> 图5 <code>sump</code> 总体设计架构 </div>
 
 ### 2.3 多路径功能设计
 
