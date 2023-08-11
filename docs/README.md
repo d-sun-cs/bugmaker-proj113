@@ -188,7 +188,50 @@ h3 {
 
 ## 3 系统实现
 
-### 3.1 整体框架
+### 3.1 SPDK源码分析
+
+##### 线程模型:
+
+SPDK线程模型是基于无锁异步编程原则设计，其主要包括reactor、thread和poller三个概念。如图[]所示，我们以两个CPU物理核为例，阐述SPDK的线程机制。
+
+- reactor是运行在CPU上的线程，与一个物理核绑定，负责处理事件、轮询协程、执行回调函数等，reactor直接可以通过event无锁队列来传递消息，实现异步调用。
+- thread是SPDK抽象出来的线程，由reactor创建和销毁，可以在不同的reactor之间迁移，其也有一个无锁队列，用于接收其他thread发送过来的消息，实现协程间通信。
+- poller是SPDK中用于实现协程逻辑的机制，可以让reactor周期性地执行一些函数，如查看设备状态、处理IO请求等，每个poller有一个周期和优先级，reactor在轮询时会根据这些参数来决定是否执行poller注册的函数。poller可以在任何reactor上创建、销毁和迁移。
+
+![线程模型](./assets/thread_model.png)
+
+综上所述，SPDK通过轮询、回调等机制，提供了一种定时调用和协作式多任务方式，使资源管理核调度更加灵活，实现了高效的CPU利用率核低延迟的IO处理方式。
+
+在具体使用时，SPDK也为我们提供了丰富的接口，如下表所示（仅部分展示，详看[SDPK官方文档](https://spdk.io/)）
+
+|       函数名称       |           功能           |
+| :------------------: | :----------------------: |
+| spdk_poller_register | 在当前线程注册一个poller |
+|  spdk_thread_create  |     创建一个SPDK线程     |
+|   spdk_get_thread    |       获取当前线程       |
+|  spdk_poller_pause   |   在当前线程终止poller   |
+
+
+
+##### 设备注册
+
+为了在SPDK上实现我们的多路径软件，我们需要掌握各个路径及其对应的各条路径的信息，通过分析spdk代码可知，创建并注册块设备的主要流程如下图所示，
+
+<img src="OS.assets/%E8%AE%BE%E5%A4%87%E5%88%9B%E5%BB%BA%E6%B5%81%E7%A8%8B.png" alt="设备创建流程" style="zoom:33%;" />
+
+由上图可知，各块设备在创建过程中，均会调用到bdev层的spdk_bdev_register函数，进而将相应的spdk_bdev结构体注册到SPDK块设备层，方便对块设备进行管理和查找。因此，为了实现路径屏蔽功能，并组织设备的多条路径，以实现我们的多路径软件，我们对spdk_bdev_register函数进行劫持，并根据自身需求重新实现。
+
+##### I/O流程
+
+多路径软件的故障切换、故障恢复和负载均衡等功能都与IO调用息息相关，因此必须理清SPDK在vhost场景下的IO流程。通过分析源码，可以得到如图[]所示的IO调用栈。
+
+![image-20230804203850296](OS.assets/image-20230804203850296.png)
+
+由IO栈可知，vhost进程通过vdev_worker()函数以轮循方式处理虚拟机下发的IO请求，并将请求传递给**bdev层**处理，bdev层会调用具体设备的注册函数提交请求，进而与后端通信，实现对存储端块设备的读写操作。进一步分析可知，上图中的fn_table是一个spdk_bdev_fn_table结构体，提供了一组允许与后端通信的API。因此，为了控制IO流程，实现我们多路径软件的各项功能，需要将fn_table进行重定义，并按照我们的需求重新实现相应的API。
+
+
+
+### 3.2 整体框架
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;本项目基于对spdk库函数的劫持以及动态链接完成，主要框架如下图所示：
 
@@ -207,9 +250,9 @@ h3 {
 
 ![实现框架](./assets/implementation_framework.png)
 
-### 3.2 组织模式
+### 3.3 组织模式
 
-#### 3.2.1 设备组织模式
+#### 3.3.1 设备组织模式
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如下图所示，属于同一个uuid的设备（路径）被聚合为一个ump_bdev，每个ump_bdev都有一个尾队列用于组织所有设备（bdev），尾队列的每个元素对应一个spdk_list_bdev结构体。同时，所有被聚合过的设备（ump_bdev）也是通过尾队列组织起来的，这个尾队列被封装到ump_bdev_manage结构体这一全局变量中。
 
@@ -233,7 +276,7 @@ h3 {
   - 主要字段：
     - ump_bdev_list：一个尾队列，用于组织被聚合后的所有设备；
 
-#### 3.2.2 路径组织模式
+#### 3.3.2 路径组织模式
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如下图所示，一个聚合后的mbdev设备的所有io路径是通过一个尾队列来组织的，当提交I/O请求时，系统会从中选取一条路径用于实现。
 
@@ -252,11 +295,11 @@ h3 {
   - 主要字段：
     - iopath_list：一个尾队列，用于组织一个ump_bdev设备的路径；
 
-### 3.3 注册模块
+### 3.4 注册模块
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;正如 `3.1 整体框架` 中所示，本项目首先会截取spdk中的spdk_bdev_register函数，进而实现对spdk中的各个bdev设备进行重新组织，并更改IO操作的函数表，进而实现路径聚合等一系列功能。下面对我们重新实现的spdk_bdev_register函数进行解析。
 
-#### 3.3.1 spdk_bdev_register函数：
+#### 3.4.1 spdk_bdev_register函数：
 
 - 主要功能：组织用户注册的设备，其中uuid相同的设备会被聚合在一起
 
@@ -316,7 +359,7 @@ h3 {
   }
   ```
 
-#### 3.3.2 其他辅助函数：
+#### 3.4.2 其他辅助函数：
 
 1. get_ump_bdev_by_uuid
 
