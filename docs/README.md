@@ -138,7 +138,7 @@ h3 {
 
 ### 1.3 项目的主要工作
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`sump` 是竞赛驱动型项目，我们的所有工作都完全围绕赛题要求进行，具体如表1所示。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`sump` 是竞赛驱动型项目，我们的所有主要工作都完全围绕赛题要求进行，具体如表1所示。
 
 |目标|完成情况|主要工作
 |-|-|-|
@@ -180,7 +180,9 @@ h3 {
 
 </div>
 
-<div style="text-align: center"> 图5 <code>sump</code> 总体设计架构 </div>
+<div style="text-align: center">图5 <code>sump</code> 总体设计架构</div>
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在实现基础部分，我们劫持。
 
 ### 2.3 多路径功能设计
 
@@ -188,9 +190,9 @@ h3 {
 
 ## 3 系统实现
 
-### 3.1 SPDK源码分析
+### 3.1 SPDK 源码分析
 
-#### 3.1.1  线程模型:
+#### 3.1.1 线程模型
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SPDK线程模型是基于无锁异步编程原则设计，其主要包括reactor、thread和poller三个概念。如图[]所示，我们以两个CPU物理核为例，阐述SPDK的线程机制。
 
@@ -198,11 +200,13 @@ h3 {
 - thread是SPDK抽象出来的线程，由reactor创建和销毁，可以在不同的reactor之间迁移，其也有一个无锁队列，用于接收其他thread发送过来的消息，实现协程间通信。
 - poller是SPDK中用于实现协程逻辑的机制，可以让reactor周期性地执行一些函数，如查看设备状态、处理IO请求等，每个poller有一个周期和优先级，reactor在轮询时会根据这些参数来决定是否执行poller注册的函数。poller可以在任何reactor上创建、销毁和迁移。
 
-![线程模型](./assets/thread_model.png)
+![](./assets/thread_model.png)
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;综上所述，SPDK通过轮询、回调等机制，提供了一种定时调用和协作式多任务方式，使资源管理核调度更加灵活，实现了高效的CPU利用率核低延迟的IO处理方式。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在具体使用时，SPDK也为我们提供了丰富的接口，如下表所示（仅部分展示，详看[SDPK官方文档](https://spdk.io/)）
+
+<div style="display: grid; justify-content: center">
 
 |       函数名称       |           功能           |
 | :------------------: | :----------------------: |
@@ -212,7 +216,9 @@ h3 {
 |  spdk_poller_pause   |   在当前线程终止poller   |
 |         ...          |           ...            |
 
+</div>
 
+<div style="text-align: center">表2 SPDK 的部分函数接口</div>
 
 #### 3.1.2  设备注册
 
@@ -226,11 +232,9 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;多路径软件的故障切换、故障恢复和负载均衡等功能都与IO调用息息相关，因此必须理清SPDK在vhost场景下的IO流程。通过分析源码，可以得到如图[]所示的IO调用栈。
 
-![image-20230804203850296](assets/IO_stack.png)
+![](assets/IO_stack.png)
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由IO栈可知，vhost进程通过vdev_worker()函数以轮循方式处理虚拟机下发的IO请求，并将请求传递给**bdev层**处理，bdev层会调用具体设备的注册函数提交请求，进而与后端通信，实现对存储端块设备的读写操作。进一步分析可知，上图中的fn_table是一个spdk_bdev_fn_table结构体，提供了一组允许与后端通信的API。因此，为了控制IO流程，实现我们多路径软件的各项功能，需要将fn_table进行重定义，并按照我们的需求重新实现相应的API。
-
-
 
 ### 3.2 代码框架
 
@@ -238,7 +242,7 @@ h3 {
 
 <div style="text-align: center">
 
-![总体框架](./assets/general_framework.png)
+![](./assets/general_framework.png)
 
 </div>
 
@@ -249,7 +253,7 @@ h3 {
 
 主要实现框架如下：
 
-![实现框架](./assets/implementation_framework.png)
+![](./assets/implementation_framework.png)
 
 ### 3.3 组织模式
 
@@ -257,7 +261,7 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如下图所示，属于同一个uuid的设备（路径）被聚合为一个ump_bdev，每个ump_bdev都有一个尾队列用于组织所有设备（bdev），尾队列的每个元素对应一个spdk_list_bdev结构体。同时，所有被聚合过的设备（ump_bdev）也是通过尾队列组织起来的，这个尾队列被封装到ump_bdev_manage结构体这一全局变量中。
 
-![设备组织模式](./assets/device_organization_pattern.png)
+![](./assets/device_organization_pattern.png)
 
 下面详细介绍各个结构体：
 
@@ -281,7 +285,7 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如下图所示，一个聚合后的mbdev设备的所有io路径是通过一个尾队列来组织的，当提交I/O请求时，系统会从中选取一条路径用于实现。
 
-![路径组织模式](./assets/path_organization_pattern.png)
+![](./assets/path_organization_pattern.png)
 
 下面详细介绍各个结构体：
 
@@ -397,7 +401,7 @@ h3 {
 
    - 主要流程：
 
-     ![image-20230603184559598](./assets/ump_bdev_construct.png)
+     ![](./assets/ump_bdev_construct.png)
 
      如上图所示，**首先**为ump_spdk设备mbdev分配空间，并将bdev的属性复制过来，**接着**将新的函数表**umplib_fn_table**（将在IO操作模块介绍）赋值给mbdev->bdev.fn_table，以方便按照自己的逻辑实现I/O操作，**然后**初始化mbdev的spdk_bdev_list尾队列并将bdev加入，**最后**注册mbdev对应的io_device，并将mbdev添加到全局变量尾队列**ump_bdev_manage**中。
 

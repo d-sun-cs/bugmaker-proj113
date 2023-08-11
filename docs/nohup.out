@@ -685,3 +685,93 @@ Hit CTRL-C to stop the server
 [36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
 [36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
 [36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[32mServing "--addr=10.251.176.136" at http://127.0.0.1:8080[39m
+[36mReady for changes[39m
+[32mServing "--addr=10.251.176.136" at http://127.0.0.1:8080[39m
+[36mReady for changes[39m
+[0mGET / [33m404[0m 3.058 ms - 139[0m
+[0mGET / [33m404[0m 0.649 ms - 139[0m
+[0mGET / [33m404[0m 0.508 ms - 139[0m
+[32mServing "/home/bugmaker/Projects/spdk/module/sump/docs" at http://10.251.176.136:8080[39m
+[36mReady for changes[39m
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[0mGET /favicon.ico [33m404[0m 1.136 ms - 150[0m
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[0mGET /favicon.ico [33m404[0m 0.400 ms - 150[0m
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[0mGET /favicon.ico [33m404[0m 0.307 ms - 150[0m
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[0mGET /favicon.ico [33m404[0m 0.373 ms - 150[0m
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/README.md
+[36mChange detected[39m /home/bugmaker/Projects/spdk/module/sump/docs/nohup.out

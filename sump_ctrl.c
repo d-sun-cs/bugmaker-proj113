@@ -87,6 +87,8 @@ struct ump_bdev_iopath *ump_bdev_find_iopath(struct ump_bdev_channel *ump_channe
     iopath = ump_find_iopath_random_weight_static(ump_channel);
 #elif HASH
     iopath = ump_find_iopath_hash(ump_channel, bdev_io);
+#elif RATE
+    iopath = ump_find_iopath_hash(ump_channel, bdev_io);
 #else
     iopath = ump_find_iopath_round_robin(ump_channel);
 #endif
