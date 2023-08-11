@@ -422,10 +422,10 @@ err:
 
 int ump_io_count_fn()
 {
-    // for (int i = 0; i < 4; i++)
-    // {
-    //     printf("path %d %ld KB\n", i, count[i]/1024);
-    // }
+    for (int i = 0; i < 4; i++)
+    {
+        sump_printf("path %d %ld KB\n", i, count[i]/1024);
+    }
 
     // 定时清理io时间，防止某些路径一直不被使用
     struct ump_bdev_iopath *iopath;

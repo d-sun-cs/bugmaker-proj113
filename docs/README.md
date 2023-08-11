@@ -15,9 +15,9 @@ h3 {
 }
 </style>
 
-<font size=6>  **SPDK 用户态 IO 多路径软件项目文档**   </font>
+<font size=6> <center> **SPDK 用户态 IO 多路径软件项目文档** </center> </font>
 
-<font size=5>  **目录**  </font>
+<font size=5> <center> **目录** </center> </font>
 
 [TOC]
 
@@ -210,6 +210,7 @@ h3 {
 |  spdk_thread_create  |     创建一个SPDK线程     |
 |   spdk_get_thread    |       获取当前线程       |
 |  spdk_poller_pause   |   在当前线程终止poller   |
+|         ...          |           ...            |
 
 
 
@@ -297,7 +298,7 @@ h3 {
 
 ### 3.4 注册模块
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;正如 `3.1 整体框架` 中所示，本项目首先会截取spdk中的spdk_bdev_register函数，进而实现对spdk中的各个bdev设备进行重新组织，并更改IO操作的函数表，进而实现路径聚合等一系列功能。下面对我们重新实现的spdk_bdev_register函数进行解析。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;正如 `3.2 整体框架` 中所示，本项目首先会截取spdk中的spdk_bdev_register函数，进而实现对spdk中的各个bdev设备进行重新组织，并更改IO操作的函数表，进而实现路径聚合等一系列功能。下面对我们重新实现的spdk_bdev_register函数进行解析。
 
 #### 3.4.1 spdk_bdev_register函数：
 
@@ -531,7 +532,7 @@ h3 {
 
 ### 3.5 I/O操作模块
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;spdk中的块设备后端的函数表（spdk_bdev结构体的fn_table成员）提供了一组允许与后端通信的API，其中主要的读/写API是通过submit_request来实现的。因此，为了截取I/O请求，以自己的逻辑实现路径下发，进而实现路径选择和I/O加速等功能。正如 `3.1 整体框架` 中的实现框架所示，我们实现了自己的函数表umplib_fn_table，并在设备构造时将其赋值给spdk_bdev结构体的fn_table成员。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;spdk中的块设备后端的函数表（spdk_bdev结构体的fn_table成员）提供了一组允许与后端通信的API，其中主要的读/写API是通过submit_request来实现的。因此，为了截取I/O请求，以自己的逻辑实现路径下发，进而实现路径选择和I/O加速等功能。正如 `3.2 整体框架` 中的实现框架所示，我们实现了自己的函数表umplib_fn_table，并在设备构造时将其赋值给spdk_bdev结构体的fn_table成员。
 
 #### 3.4.1 函数表
 

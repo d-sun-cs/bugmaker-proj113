@@ -58,10 +58,10 @@ sudo make
 sudo make install
 cd ../
 
-# cd ./nvmf
-# sudo make
-# sudo make install
-# cd ../
+cd ./nvmf
+sudo make
+sudo make install
+cd ../
 
 # cd ./iscsi
 # sudo make
@@ -86,7 +86,7 @@ cd ../../
 # 4. 启动 vhost 之后 连接存储端 
 for i in $(seq 1 ${path_num})
 do
-    ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b ump1_0 -t tcp -a ${addr} -f ipv4 -s 442`expr $i - 1` -n ${subsystem_name}
+    ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b ump1_`expr $i - 1` -t tcp -a ${addr} -f ipv4 -s 442`expr $i - 1` -n ${subsystem_name}
     # echo $?
 done
 # ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b ump1_0 -t tcp -a ${addr} -f ipv4 -s 4420 -n ${subsystem_name}
