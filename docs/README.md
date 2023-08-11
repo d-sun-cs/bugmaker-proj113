@@ -190,9 +190,9 @@ h3 {
 
 ### 3.1 SPDK源码分析
 
-##### 线程模型:
+#### 3.1.1  线程模型:
 
-SPDK线程模型是基于无锁异步编程原则设计，其主要包括reactor、thread和poller三个概念。如图[]所示，我们以两个CPU物理核为例，阐述SPDK的线程机制。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SPDK线程模型是基于无锁异步编程原则设计，其主要包括reactor、thread和poller三个概念。如图[]所示，我们以两个CPU物理核为例，阐述SPDK的线程机制。
 
 - reactor是运行在CPU上的线程，与一个物理核绑定，负责处理事件、轮询协程、执行回调函数等，reactor直接可以通过event无锁队列来传递消息，实现异步调用。
 - thread是SPDK抽象出来的线程，由reactor创建和销毁，可以在不同的reactor之间迁移，其也有一个无锁队列，用于接收其他thread发送过来的消息，实现协程间通信。
@@ -200,9 +200,9 @@ SPDK线程模型是基于无锁异步编程原则设计，其主要包括reactor
 
 ![线程模型](./assets/thread_model.png)
 
-综上所述，SPDK通过轮询、回调等机制，提供了一种定时调用和协作式多任务方式，使资源管理核调度更加灵活，实现了高效的CPU利用率核低延迟的IO处理方式。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;综上所述，SPDK通过轮询、回调等机制，提供了一种定时调用和协作式多任务方式，使资源管理核调度更加灵活，实现了高效的CPU利用率核低延迟的IO处理方式。
 
-在具体使用时，SPDK也为我们提供了丰富的接口，如下表所示（仅部分展示，详看[SDPK官方文档](https://spdk.io/)）
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在具体使用时，SPDK也为我们提供了丰富的接口，如下表所示（仅部分展示，详看[SDPK官方文档](https://spdk.io/)）
 
 |       函数名称       |           功能           |
 | :------------------: | :----------------------: |
@@ -213,25 +213,25 @@ SPDK线程模型是基于无锁异步编程原则设计，其主要包括reactor
 
 
 
-##### 设备注册
+#### 3.1.2  设备注册
 
-为了在SPDK上实现我们的多路径软件，我们需要掌握各个路径及其对应的各条路径的信息，通过分析spdk代码可知，创建并注册块设备的主要流程如下图所示，
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为了在SPDK上实现我们的多路径软件，我们需要掌握各个路径及其对应的各条路径的信息，通过分析spdk代码可知，创建并注册块设备的主要流程如下图所示，
 
-<img src="OS.assets/%E8%AE%BE%E5%A4%87%E5%88%9B%E5%BB%BA%E6%B5%81%E7%A8%8B.png" alt="设备创建流程" style="zoom:33%;" />
+<img src="assets/dev_register.png" alt="设备创建流程" style="zoom:33%;" />
 
-由上图可知，各块设备在创建过程中，均会调用到bdev层的spdk_bdev_register函数，进而将相应的spdk_bdev结构体注册到SPDK块设备层，方便对块设备进行管理和查找。因此，为了实现路径屏蔽功能，并组织设备的多条路径，以实现我们的多路径软件，我们对spdk_bdev_register函数进行劫持，并根据自身需求重新实现。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由图[]可知，各块设备在创建过程中，均会调用到bdev层的spdk_bdev_register函数，进而将相应的spdk_bdev结构体注册到SPDK块设备层，方便对块设备进行管理和查找。因此，为了实现路径屏蔽功能，并组织设备的多条路径，以实现我们的多路径软件，我们对spdk_bdev_register函数进行劫持，并根据自身需求重新实现。
 
-##### I/O流程
+#### 3.1.3  I/O流程
 
-多路径软件的故障切换、故障恢复和负载均衡等功能都与IO调用息息相关，因此必须理清SPDK在vhost场景下的IO流程。通过分析源码，可以得到如图[]所示的IO调用栈。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;多路径软件的故障切换、故障恢复和负载均衡等功能都与IO调用息息相关，因此必须理清SPDK在vhost场景下的IO流程。通过分析源码，可以得到如图[]所示的IO调用栈。
 
-![image-20230804203850296](OS.assets/image-20230804203850296.png)
+![image-20230804203850296](assets/IO_stack.png)
 
-由IO栈可知，vhost进程通过vdev_worker()函数以轮循方式处理虚拟机下发的IO请求，并将请求传递给**bdev层**处理，bdev层会调用具体设备的注册函数提交请求，进而与后端通信，实现对存储端块设备的读写操作。进一步分析可知，上图中的fn_table是一个spdk_bdev_fn_table结构体，提供了一组允许与后端通信的API。因此，为了控制IO流程，实现我们多路径软件的各项功能，需要将fn_table进行重定义，并按照我们的需求重新实现相应的API。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由IO栈可知，vhost进程通过vdev_worker()函数以轮循方式处理虚拟机下发的IO请求，并将请求传递给**bdev层**处理，bdev层会调用具体设备的注册函数提交请求，进而与后端通信，实现对存储端块设备的读写操作。进一步分析可知，上图中的fn_table是一个spdk_bdev_fn_table结构体，提供了一组允许与后端通信的API。因此，为了控制IO流程，实现我们多路径软件的各项功能，需要将fn_table进行重定义，并按照我们的需求重新实现相应的API。
 
 
 
-### 3.2 整体框架
+### 3.2 代码框架
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;本项目基于对spdk库函数的劫持以及动态链接完成，主要框架如下图所示：
 
@@ -529,7 +529,7 @@ SPDK线程模型是基于无锁异步编程原则设计，其主要包括reactor
 
      
 
-### 3.4 I/O操作模块
+### 3.5 I/O操作模块
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;spdk中的块设备后端的函数表（spdk_bdev结构体的fn_table成员）提供了一组允许与后端通信的API，其中主要的读/写API是通过submit_request来实现的。因此，为了截取I/O请求，以自己的逻辑实现路径下发，进而实现路径选择和I/O加速等功能。正如 `3.1 整体框架` 中的实现框架所示，我们实现了自己的函数表umplib_fn_table，并在设备构造时将其赋值给spdk_bdev结构体的fn_table成员。
 
@@ -559,7 +559,7 @@ SPDK线程模型是基于无锁异步编程原则设计，其主要包括reactor
   - write_config_json：将特定bdev的RPC配置输出到JSON流（可选）
   - get_spin_time：获取每个I/O通道的spin时间（以微秒为单位，可选）
 
-#### 3.4.2 ump_bdev_io_completion_ctx结构体
+#### 3.5.2 ump_bdev_io_completion_ctx结构体
 
 为了实现I/O的异步操作，减少等待时间，我们需要在I/O请求完成时，调用回调函数进行下一步处理，在这个过程中有一些变量需要进行保存传递。为此我们声明了ump_bdev_io_completion_ctx结构体，用于封装上下文，保存必要信息，并将其作为参数传递给回调函数。该结构体各参数如下：
 
@@ -568,7 +568,7 @@ SPDK线程模型是基于无锁异步编程原则设计，其主要包括reactor
 - real_caller_ctx：指针类型，指向真正的回调函数参数
 - real_completion_cb：真正的块设备I/O完成后的回调函数
 
-#### 3.4.3 ump_bdev_submit_request函数
+#### 3.5.3 ump_bdev_submit_request函数
 
 在函数表各函数中，对我们最重要的是submit_request，即我们实现的ump_bdev_submit_request函数
 
