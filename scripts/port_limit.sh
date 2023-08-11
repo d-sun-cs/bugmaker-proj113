@@ -18,7 +18,7 @@ i=1
 for rate in $*
 do
     # 创建子分类(所有子分类的带宽之和要小于主分类)
-    sudo tc class add dev lo parent 1:1 classid 1:${i}00 htb rate 10Mbps
+    sudo tc class add dev lo parent 1:1 classid 1:${i}00 htb rate ${rate}Mbps
 
     # 避免一个ip霸占带宽资源
     sudo tc qdisc add dev lo parent 1:${i}00 handle 1$i: sfq perturb 10

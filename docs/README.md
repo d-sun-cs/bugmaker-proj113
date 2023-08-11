@@ -172,7 +172,7 @@ h3 {
 
 ### 2.2 总体设计架构
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图5所示，本项目以替换动态链接库的回调函数为基础，在数据面上实现冗余路径聚合，保证数据流通，进而可以在控制面上根据IO返回情况，动态调整数据面路径，实现故障处理与负载均衡。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图5所示，本项目以替换动态链接库的回调函数为基础，在数据面上实现冗余路径聚合，保证数据流通，进而可以在控制面上根据 IO 返回情况，动态调整数据面路径，实现**故障处理**与**负载均衡**。
 
 <div style="text-align: center">
 
@@ -182,11 +182,19 @@ h3 {
 
 <div style="text-align: center">图5 <code>sump</code> 总体设计架构</div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在实现基础部分，我们劫持。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在**实现基础**部分，我们劫持了原生的 `spdk_bdev_register` 函数，。
 
-### 2.3 无侵入地模块化增量开发
+### 2.3 故障处理功能设计
 
-### 2.4 多路径功能设计
+#### 2.3.1 failover 设计
+
+#### 2.3.2 failback 设计
+
+### 2.4 负载均衡功能设计
+
+#### 2.4.1 静态负载均衡设计
+
+#### 2.4.2 动态负载均衡设计
 
 ## 3 系统实现
 
@@ -222,9 +230,13 @@ h3 {
 
 #### 3.1.2  设备注册
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为了在SPDK上实现我们的多路径软件，我们需要掌握各个路径及其对应的各条路径的信息，通过分析spdk代码可知，创建并注册块设备的主要流程如下图所示，
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为了在SPDK上实现我们的多路径软件，我们需要掌握各个路径及其对应的各条路径的信息，通过分析spdk代码可知，创建并注册块设备的主要流程如图[]所示。
 
-<img src="assets/dev_register.png" alt="设备创建流程" style="zoom:33%;" />
+<div style="text-align: center">
+
+<img src="assets/dev_register.png" alt="" style="zoom:33%;" />
+
+</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由图[]可知，各块设备在创建过程中，均会调用到bdev层的spdk_bdev_register函数，进而将相应的spdk_bdev结构体注册到SPDK块设备层，方便对块设备进行管理和查找。因此，为了实现路径屏蔽功能，并组织设备的多条路径，以实现我们的多路径软件，我们对spdk_bdev_register函数进行劫持，并根据自身需求重新实现。
 
@@ -246,7 +258,7 @@ h3 {
 
 </div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们所有的操作几乎都在上图中的**our work**中进行，其中，我们截取了spdk中的spdk_bdev_register函数，增加了以下额外操作：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们所有的操作几乎都在上图中的 **our work** 中进行，其中，我们截取了spdk中的spdk_bdev_register函数，增加了以下额外操作：
 
 - 声明了 ump_bdev 用于表示同一uuid的设备，以实现路径聚合；
 - 重定义了 spdk_bdev_fn_table 结构体中的函数，即更新块设备（Block Device）操作的函数表，方便截取spdk的io请求，以我们自己的方式实现路径下发及回调函数，进而实现路径选择、I/O加速等功能；

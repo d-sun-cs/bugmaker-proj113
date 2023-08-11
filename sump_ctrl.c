@@ -219,7 +219,7 @@ struct ump_bdev_iopath *ump_find_iopath_queue_length(struct ump_bdev_channel *um
     struct ump_bdev_iopath *iopath, *iopath_chosen;
     TAILQ_FOREACH(iopath, &ump_channel->iopath_list, tailq)
     {
-        printf("%s's IO channel is visited, incomplete task:%ld\n", iopath_chosen->bdev->name, iopath_chosen->io_incomplete);
+        sump_printf("%s's IO channel is visited, incomplete task:%ld\n", iopath->bdev->name, iopath->io_incomplete);
         if (iopath->available && iopath->io_incomplete < min_io_count)
         {
             min_io_count = iopath->io_incomplete;
