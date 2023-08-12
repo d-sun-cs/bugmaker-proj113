@@ -182,11 +182,17 @@ h3 {
 
 <div style="text-align: center">图5 <code>sump</code> 总体设计架构</div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在**实现基础**部分，我们劫持了原生的 `spdk_bdev_register` 函数，。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在**实现基础**部分，我们劫持了原生的 `spdk_bdev_register` 函数，并替换了 `spdk_bdev_fn_table` 回调函数。只有劫持了 SPDK 库函数，我们的主要代码才能开始运行，我们封装的回调才能被注册。
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;随后，程序跳转至我们的主要代码处开始执行。我们遵循常见的软件架构设计模式，将主要代码拆分为了**数据层面**和**控制层面**，以实现清晰的职责分离。这一设计策略有助于提升代码的可维护性、可扩展性、可组织性。在**数据层面**，我们完成路径聚合、冗余屏蔽的功能，将来自同一 LUN 的多个 bdev 合并成一个，只呈现合并后的结果，隐藏掉多余的 bdev 。在**控制层面**，我们完成故障处理、负载均衡的功能，设计了故障切换（failover）和故障恢复（failback）的处理方案，并探究了各式各样的静态负载均衡算法（轮询、随机、加权、哈希）、动态负载均衡算法（service_time、queue_length）的性能表现。我们通过接口 `bdev_io_completion_cb` 来处理块设备 IO 请求完成时的情况，当 IO 请求成功时，执行正常的完成回调处理，当 IO 请求失败时，进行故障处理，并重新提交请求。
 
 ### 2.3 故障处理功能设计
 
 #### 2.3.1 failover 设计
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;设计故障切换（failover）的功能，就是要让系统能够及时检测出可能发生的路径故障，并将数据传输切换到备用路径上。我们的设计方法是，可以在结构体 `struct ump_bdev_iopath` 中添加新成员 `bool available` ，用于标志路径是否可用。
+
+当前路径出现故障时，系统应当能检测出来并触发故障切换，将数据传输**切换到备用路径上**，以确保数据的持续传输和服务的可用性
 
 #### 2.3.2 failback 设计
 
@@ -202,17 +208,23 @@ h3 {
 
 #### 3.1.1 线程模型
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SPDK线程模型是基于无锁异步编程原则设计，其主要包括reactor、thread和poller三个概念。如图[]所示，我们以两个CPU物理核为例，阐述SPDK的线程机制。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SPDK线程模型是基于无锁异步编程原则设计，其主要包括reactor、thread和poller三个概念。如图6所示，我们以两个CPU物理核为例，阐述SPDK的线程机制。
 
 - reactor是运行在CPU上的线程，与一个物理核绑定，负责处理事件、轮询协程、执行回调函数等，reactor直接可以通过event无锁队列来传递消息，实现异步调用。
 - thread是SPDK抽象出来的线程，由reactor创建和销毁，可以在不同的reactor之间迁移，其也有一个无锁队列，用于接收其他thread发送过来的消息，实现协程间通信。
 - poller是SPDK中用于实现协程逻辑的机制，可以让reactor周期性地执行一些函数，如查看设备状态、处理IO请求等，每个poller有一个周期和优先级，reactor在轮询时会根据这些参数来决定是否执行poller注册的函数。poller可以在任何reactor上创建、销毁和迁移。
 
-![](./assets/thread_model.png)
+<div style="text-align: center">
+
+![](./assets/fig6-thread_model.png)
+
+</div>
+
+<div style="text-align: center">图6 线程模型</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;综上所述，SPDK通过轮询、回调等机制，提供了一种定时调用和协作式多任务方式，使资源管理核调度更加灵活，实现了高效的CPU利用率核低延迟的IO处理方式。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在具体使用时，SPDK也为我们提供了丰富的接口，如下表所示（仅部分展示，详看[SDPK官方文档](https://spdk.io/)）
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在具体使用时，SPDK也为我们提供了丰富的接口，如表2所示（仅部分展示，详看[SDPK官方文档](https://spdk.io/)）。
 
 <div style="display: grid; justify-content: center">
 
@@ -230,42 +242,58 @@ h3 {
 
 #### 3.1.2  设备注册
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为了在SPDK上实现我们的多路径软件，我们需要掌握各个路径及其对应的各条路径的信息，通过分析spdk代码可知，创建并注册块设备的主要流程如图[]所示。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为了在SPDK上实现我们的多路径软件，我们需要掌握各个路径及其对应的各条路径的信息，通过分析spdk代码可知，创建并注册块设备的主要流程如图7所示。
 
 <div style="text-align: center">
 
-<img src="assets/dev_register.png" alt="" style="zoom:33%;" />
+<img src="assets/fig7-dev_register.png" alt="" style="zoom:33%;" />
 
 </div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由图[]可知，各块设备在创建过程中，均会调用到bdev层的spdk_bdev_register函数，进而将相应的spdk_bdev结构体注册到SPDK块设备层，方便对块设备进行管理和查找。因此，为了实现路径屏蔽功能，并组织设备的多条路径，以实现我们的多路径软件，我们对spdk_bdev_register函数进行劫持，并根据自身需求重新实现。
+<div style="text-align: center">图7 块设备的创建与注册流程</div>
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由图7可知，各块设备在创建过程中，均会调用到bdev层的spdk_bdev_register函数，进而将相应的spdk_bdev结构体注册到SPDK块设备层，方便对块设备进行管理和查找。因此，为了实现路径屏蔽功能，并组织设备的多条路径，以实现我们的多路径软件，我们对spdk_bdev_register函数进行劫持，并根据自身需求重新实现。
 
 #### 3.1.3  I/O流程
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;多路径软件的故障切换、故障恢复和负载均衡等功能都与IO调用息息相关，因此必须理清SPDK在vhost场景下的IO流程。通过分析源码，可以得到如图[]所示的IO调用栈。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;多路径软件的故障切换、故障恢复和负载均衡等功能都与IO调用息息相关，因此必须理清SPDK在vhost场景下的IO流程。通过分析源码，可以得到如图8所示的IO调用栈。
 
-![](assets/IO_stack.png)
+<div style="text-align: center">
+
+![](assets/fig8-IO_stack.png)
+
+</div>
+
+<div style="text-align: center">图8 IO 调用栈</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由IO栈可知，vhost进程通过vdev_worker()函数以轮循方式处理虚拟机下发的IO请求，并将请求传递给**bdev层**处理，bdev层会调用具体设备的注册函数提交请求，进而与后端通信，实现对存储端块设备的读写操作。进一步分析可知，上图中的fn_table是一个spdk_bdev_fn_table结构体，提供了一组允许与后端通信的API。因此，为了控制IO流程，实现我们多路径软件的各项功能，需要将fn_table进行重定义，并按照我们的需求重新实现相应的API。
 
 ### 3.2 代码框架
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;本项目基于对spdk库函数的劫持以及动态链接完成，主要框架如下图所示：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;本项目基于对spdk库函数的劫持以及动态链接完成，主要框架如图9所示。
 
 <div style="text-align: center">
 
-![](./assets/general_framework.png)
+![](./assets/fig9-general_framework.png)
 
 </div>
+
+<div style="text-align: center">图9 主要框架</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们所有的操作几乎都在上图中的 **our work** 中进行，其中，我们截取了spdk中的spdk_bdev_register函数，增加了以下额外操作：
 
 - 声明了 ump_bdev 用于表示同一uuid的设备，以实现路径聚合；
 - 重定义了 spdk_bdev_fn_table 结构体中的函数，即更新块设备（Block Device）操作的函数表，方便截取spdk的io请求，以我们自己的方式实现路径下发及回调函数，进而实现路径选择、I/O加速等功能；
 
-主要实现框架如下：
+主要实现框架如图10所示。
 
-![](./assets/implementation_framework.png)
+<div style="text-align: center">
+
+![](./assets/fig10-implementation_framework.png)
+
+</div>
+
+<div style="text-align: center">图10 IO 主要实现框架</div>
 
 ### 3.3 组织模式
 

@@ -26,27 +26,25 @@ void ump_bdev_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, void 
 
     if (success)
     {
-        // sump_printf("io complete success.\n");
 #ifdef TIME
         update_io_time(iopath, bdev_io);                                            // 负载均衡算法：server-time
 #elif QUEUE
         iopath->io_incomplete--;                                                    // 负载均衡算法：queue-length
 #endif
-        
+        // 调用上层回调函数
         completion_ctx->real_completion_cb(bdev_io, success, completion_ctx->real_caller_ctx);
         free(completion_ctx);
     }
     else
     {
-        /* todo 失败io处理 */
-        // sd
+        /* 失败io处理 */
         sump_printf("io complete failed.\n");
         struct spdk_io_channel *ch = completion_ctx->ch;
         struct ump_bdev_iopath *iopath = completion_ctx->iopath;
         struct ump_bdev_channel *ump_channel = spdk_io_channel_get_ctx(ch);
-
+        // 将路径置为不可用
         iopath->available = false;
-        // 例询已实现故障恢复
+        // 例询以实现故障恢复
         ump_failback(iopath, bdev_io);
 
         // 重新请求
@@ -88,11 +86,11 @@ struct ump_bdev_iopath *ump_bdev_find_iopath(struct ump_bdev_channel *ump_channe
 #elif HASH
     iopath = ump_find_iopath_hash(ump_channel, bdev_io);
 #elif RATE
-    iopath = ump_find_iopath_hash(ump_channel, bdev_io);
+    // iopath = ump_find_iopath_rate(ump_channel, bdev_io);
 #else
     iopath = ump_find_iopath_round_robin(ump_channel);
 #endif
-    // sump_printf("%s's IO channel is chosen\n", iopath->bdev->name);
+    sump_printf("%s's IO channel is chosen\n", iopath->bdev->name);
     return iopath;
 }
 
@@ -427,7 +425,7 @@ int ump_io_count_fn()
 {
     for (int i = 0; i < 4; i++)
     {
-        sump_printf("path %d %ld KB\n", i, count[i]/1024);
+        // sump_printf("path %d %ld KB\n", i, count[i]/1024);
     }
 
     // 定时清理io时间，防止某些路径一直不被使用
@@ -453,6 +451,7 @@ int ump_io_count_fn()
 **********************************************************/
 void ump_bdev_channel_destroy_cb(void *io_device, void *ctx_buf)
 {
+    sump_printf("ump_bdev_channel_destroy_cb\n");
     struct ump_bdev_channel *ump_channel = ctx_buf;
     TAILQ_REMOVE(&g_ump_bdev_channels, ump_channel, tailq);
     ump_bdev_channel_clear_all_iopath(ump_channel);

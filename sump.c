@@ -71,6 +71,7 @@ void __attribute__((constructor)) ump_init(void)
 int spdk_bdev_register(struct spdk_bdev *bdev)
 {
     sump_printf("successfully hijack function <spdk_bdev_register> of shared objects\n");
+
     int rc;
     struct ump_bdev *mbdev = NULL;
 
@@ -137,26 +138,27 @@ int ump_bdev_construct(struct spdk_bdev *bdev)
     }
 
     /* mbdev copy attr from spdk bdev */
+    // memcpy(&mbdev->bdev, bdev, sizeof(struct spdk_bdev));
     spdk_uuid_fmt_lower(uuid_str, sizeof(uuid_str), &bdev->uuid); // (小写转换)
     mbdev->bdev.ctxt = mbdev;                                     /* set mbdev->bdev ctxt */
     mbdev->bdev.name = spdk_sprintf_alloc("ump-bdev-%s", uuid_str);
     mbdev->bdev.product_name = strdup(bdev->product_name);
     mbdev->bdev.write_cache = bdev->write_cache;
     mbdev->bdev.blocklen = bdev->blocklen;
-    // mbdev->bdev.phys_blocklen = bdev->phys_blocklen; // sd
+    mbdev->bdev.phys_blocklen = bdev->phys_blocklen; // sd
     mbdev->bdev.blockcnt = bdev->blockcnt;
-    // mbdev->bdev.split_on_write_unit = bdev->split_on_write_unit; // sd
+    mbdev->bdev.split_on_write_unit = bdev->split_on_write_unit; // sd
     mbdev->bdev.write_unit_size = bdev->write_unit_size;
     mbdev->bdev.acwu = bdev->acwu;
     mbdev->bdev.required_alignment = bdev->required_alignment;
     mbdev->bdev.split_on_optimal_io_boundary = bdev->split_on_optimal_io_boundary;
     mbdev->bdev.optimal_io_boundary = bdev->optimal_io_boundary;
-    // mbdev->bdev.max_segment_size = bdev->max_segment_size;     // sd
-    // mbdev->bdev.max_num_segments = bdev->max_num_segments;     // sd
-    // mbdev->bdev.max_unmap = bdev->max_unmap;                   // sd
-    // mbdev->bdev.max_unmap_segments = bdev->max_unmap_segments; // sd
-    // mbdev->bdev.max_write_zeroes = bdev->max_write_zeroes;     // sd
-    // mbdev->bdev.max_copy = bdev->max_copy;                     // sd
+    mbdev->bdev.max_segment_size = bdev->max_segment_size;     // sd
+    mbdev->bdev.max_num_segments = bdev->max_num_segments;     // sd
+    mbdev->bdev.max_unmap = bdev->max_unmap;                   // sd
+    mbdev->bdev.max_unmap_segments = bdev->max_unmap_segments; // sd
+    mbdev->bdev.max_write_zeroes = bdev->max_write_zeroes;     // sd
+    mbdev->bdev.max_copy = bdev->max_copy;                     // sd
     mbdev->bdev.uuid = bdev->uuid;
     mbdev->bdev.md_len = bdev->md_len;
     mbdev->bdev.md_interleave = bdev->md_interleave;
@@ -168,10 +170,10 @@ int ump_bdev_construct(struct spdk_bdev *bdev)
     mbdev->bdev.max_open_zones = bdev->max_open_zones;
     mbdev->bdev.optimal_open_zones = bdev->optimal_open_zones;
     mbdev->bdev.media_events = bdev->media_events;
-    // mbdev->bdev.reset_io_drain_timeout = bdev->reset_io_drain_timeout; // sd
-    // mbdev->bdev.module = bdev->module;                                 // sd
+    mbdev->bdev.reset_io_drain_timeout = bdev->reset_io_drain_timeout; // sd
+    mbdev->bdev.module = bdev->module;                                 // sd
     mbdev->bdev.fn_table = &umplib_fn_table; // 这点很重要，将回调函数截取
-    // mbdev->bdev.internal = bdev->internal;                             // sd
+    mbdev->bdev.internal = bdev->internal;                             // sd
 
     // 初始化当前mbdev的bdev队列
     TAILQ_INIT(&mbdev->spdk_bdev_list);
@@ -187,14 +189,14 @@ int ump_bdev_construct(struct spdk_bdev *bdev)
 
     /* register mbdev io_device */
     spdk_io_device_register(mbdev, ump_bdev_channel_create_cb, ump_bdev_channel_destroy_cb,
-                            sizeof(struct ump_bdev_channel), mbdev->bdev.name);
+                            sizeof(struct ump_bdev_channel), mbdev->bdev.name); // sd
 
-    // 这里不一定要初始化ump_bdev_manage.ump_bdev_list吧，在总的第一次启动时初始化就好？→ (if(TAILQ_EMPTY(&ump_bdev_manage.ump_bdev_list)))
+    // 只在总的第一次启动时初始化
     if (TAILQ_EMPTY(&ump_bdev_manage.ump_bdev_list))
         TAILQ_INIT(&ump_bdev_manage.ump_bdev_list);
     // 将当前mbdev加入mbdev队列
     TAILQ_INSERT_TAIL(&ump_bdev_manage.ump_bdev_list, mbdev, tailq);
-    rc = real_spdk_bdev_register(&mbdev->bdev);
+    rc = real_spdk_bdev_register(&mbdev->bdev); // sd
     if (rc != 0)
     {
         fprintf(stderr, "register mbdev(%s) failed.\n", mbdev->bdev.name);

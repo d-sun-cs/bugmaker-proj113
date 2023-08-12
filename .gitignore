@@ -3,3 +3,4 @@ nvme/*.o
 nvmf/*.o
 iscsi/*.o
 slides
+core.*

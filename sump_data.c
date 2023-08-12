@@ -23,7 +23,7 @@ void ump_bdev_submit_request(struct spdk_io_channel *ch, struct spdk_bdev_io *bd
     struct ump_bdev *mbdev = NULL;
     struct ump_bdev_io_completion_ctx *ump_completion_ctx = NULL;
 
-    // sump_printf("ump_bdev_submit_request\n");
+    sump_printf("ump_bdev_submit_request\n");
     
     ump_completion_ctx = calloc(1, sizeof(struct ump_bdev_io_completion_ctx));
     if (ump_completion_ctx == NULL)
@@ -40,6 +40,7 @@ void ump_bdev_submit_request(struct spdk_io_channel *ch, struct spdk_bdev_io *bd
     bdev_io->internal.caller_ctx = ump_completion_ctx;
 
     ump_channel = spdk_io_channel_get_ctx(ch);
+    sump_printf("ump_bdev_submit_request: spdk_io_channel_get_ctx\n");
     mbdev = spdk_io_channel_get_io_device(ch);
 
     /* 寻找I/O路径 */
@@ -55,10 +56,10 @@ void ump_bdev_submit_request(struct spdk_io_channel *ch, struct spdk_bdev_io *bd
     /* 设置路径 */
     ump_completion_ctx->iopath = iopath;
     bdev = iopath->bdev;
-    // sump_printf("before bdev->fn_table->submit_request\n");
+    sump_printf("before bdev->fn_table->submit_request\n");
     /* 提交I/O请求 */
     bdev->fn_table->submit_request(iopath->io_channel, bdev_io);
-    // sump_printf("after bdev->fn_table->submit_request\n");
+    sump_printf("after bdev->fn_table->submit_request\n");
 
 err:
     /* todo io complete */

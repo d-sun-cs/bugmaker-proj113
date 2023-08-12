@@ -63,10 +63,10 @@ sudo make
 sudo make install
 cd ../
 
-# cd ./iscsi
-# sudo make
-# sudo make install
-# cd ../
+cd ./iscsi
+sudo make
+sudo make install
+cd ../
 
 make ${method}
 
