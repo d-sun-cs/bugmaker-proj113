@@ -186,23 +186,27 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;随后，程序跳转至我们的主要代码处开始执行。我们遵循常见的软件架构设计模式，将主要代码拆分为了**数据层面**和**控制层面**，以实现清晰的职责分离。这一设计策略有助于提升代码的可维护性、可扩展性、可组织性。在**数据层面**，我们完成路径聚合、冗余屏蔽的功能，将来自同一 LUN 的多个 bdev 合并成一个，只呈现合并后的结果，隐藏掉多余的 bdev 。在**控制层面**，我们完成故障处理、负载均衡的功能，设计了故障切换（failover）和故障恢复（failback）的处理方案，并探究了各式各样的静态负载均衡算法（轮询、随机、加权、哈希）、动态负载均衡算法（service_time、queue_length）的性能表现。我们通过接口 `bdev_io_completion_cb` 来处理块设备 IO 请求完成时的情况，当 IO 请求成功时，执行正常的完成回调处理，当 IO 请求失败时，进行故障处理，并重新提交请求。
 
-### 2.3 故障处理功能设计
+### 2.3 路径聚合、冗余屏蔽功能设计
 
-#### 2.3.1 failover 设计
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在块设备存储网络中，一个“块设备”即是一条“ IO 路径”，因此进行路径的选择、聚合与屏蔽，实质上就是在对块设备。
+
+### 2.4 故障处理功能设计
+
+#### 2.4.1 failover 设计
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;设计故障切换（failover）的功能，就是要让系统能够及时检测出可能发生的路径故障，并将数据传输切换到备用路径上。为了完成这一点，需要在 fn_table（与后端通信的 API ）的 IO 请求函数中，将回调函数设置为我们自己实现的函数。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;具体来说，我们在结构体 `struct ump_bdev_iopath` 中添加新成员 `bool available` ，用于标志路径是否可用。在函数 `ump_bdev_channel_create_cb` 中，当检测到路径增加时，我们把 `iopath->available` 的值初始化为 `true` 。在函数 `ump_bdev_io_completion_cb` 中，当检测到 IO 失败时，我们把 `iopath->available` 的值设置为 `false` ，并重新发出 IO 请求（在 IO 请求函数中会重新选择路径）。为了避免系统继续使用故障路径进行数据传输，我们对 IO 请求函数 `ump_bdev_submit_request` 进行修改，让其在查找 `iopath` 时，只查找 `iopath->available` 为 `true` 的路径。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;值得注意的一点是，当 IO 请求失败时，`ump_bdev_channel` 和 `nvme_bdev_channel` 指针的值会重合，为了避免
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;值得注意的一点是，当 IO 请求失败时，`ump_bdev_channel` 和 `nvme_bdev_channel` 指针的值会重合，为了避免 `ump_bdev_channel` 的成员被错误修改，需要预先在 `ump_bdev_channel` 中填充 `nvme_bdev_channel` 的成员。
 
-#### 2.3.2 failback 设计
+#### 2.4.2 failback 设计
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;设计故障恢复（failback）的功能，就是要让系统。
 
-### 2.4 负载均衡功能设计
+### 2.5 负载均衡功能设计
 
-#### 2.4.1 静态负载均衡设计
+#### 2.5.1 静态负载均衡设计
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如表2所示，我们设计了4种静态负载均衡算法，以固定的策略来分配 IO 请求给各个可用路径。
 
@@ -219,7 +223,7 @@ h3 {
 
 <div style="text-align: center">表2 4种静态负载均衡算法</div>
 
-#### 2.4.2 动态负载均衡设计
+#### 2.5.2 动态负载均衡设计
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们设计了2种动态负载均衡算法（service_time、queue_length），从而能够根据系统当前状况动态地调整 IO 请求的分配情况。
 
