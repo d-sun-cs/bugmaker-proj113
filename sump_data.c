@@ -58,7 +58,10 @@ void ump_bdev_submit_request(struct spdk_io_channel *ch, struct spdk_bdev_io *bd
     bdev = iopath->bdev;
     sump_printf("before bdev->fn_table->submit_request\n");
     /* 提交I/O请求 */
+    void* ctxt_tmp = bdev_io->bdev->ctxt;
+    bdev_io->bdev->ctxt = bdev->ctxt;
     bdev->fn_table->submit_request(iopath->io_channel, bdev_io);
+    bdev_io->bdev->ctxt = ctxt_tmp;
     sump_printf("after bdev->fn_table->submit_request\n");
 
 err:

@@ -155,7 +155,7 @@ h3 {
 
 ### 2.1 设计目标
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;本项目基于 `SPDK` 框架，在**虚拟化场景**下构建**用户态** IO 多路径软件，为 SPDK 架构下的系统提供**更可靠、更安全**的数据传输服务。本项目通过劫持动态链接库的方式，在无侵入、不修改 SPDK 原本代码的基础上，为 SPDK 扩展一个用户态多路径组件，这个模块依然运行在用户态下，拦截 SPDK 原生组件创建的远程 IO 路径，并将其统一管理，聚合成一条高效可靠的路径，再提供给 SPDK 原生模块，让其像使用原生 IO 路径一样的方式使用这条聚合多路径。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;本项目基于 SPDK 框架，在**虚拟化场景**下构建**用户态** IO 多路径软件，为 SPDK 架构下的系统提供**更可靠、更安全**的数据传输服务。本项目通过劫持动态链接库的方式，在无侵入、不修改 SPDK 原本代码的基础上，为 SPDK 扩展一个用户态多路径组件，这个模块依然运行在用户态下，拦截 SPDK 原生组件创建的远程 IO 路径，并将其统一管理，聚合成一条高效可靠的路径，再提供给 SPDK 原生模块，让其像使用原生 IO 路径一样的方式使用这条聚合多路径。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;具体而言，本项目致力于达成以下目标：
 
@@ -168,7 +168,7 @@ h3 {
     - 负载均衡：智能地分配和管理数据流量。系统能根据网络负载情况，将 IO 均匀地分配到不同的路径和节点上，以**避免某条链路过载**，从而提高整体的网络性能和资源利用率。
 - 代码通用性好
     - 远端存储常用的两种协议 `iscsi` 、`nvmf` 都应当能支持。因此所开发的多路径软件**不应该同具体协议耦合在一起**。
-    - 开发**独立组件**，最终形成一个独立运行的进程。因此需要对原有 `SPDK` 框架进行**零侵入式**修改。为了实现这一点，可以使用**劫持动态链接库**的方式将本项目所开发出的独立组件嵌入到 `vhost` 进程中，拦截原有 IO ，重新下发新的 IO 。
+    - 开发**独立组件**，最终形成一个独立运行的进程。因此需要对原有 SPDK 框架进行**零侵入式**修改。为了实现这一点，可以使用**劫持动态链接库**的方式将本项目所开发出的独立组件嵌入到 `vhost` 进程中，拦截原有 IO ，重新下发新的 IO 。
 
 ### 2.2 总体设计架构
 
@@ -190,17 +190,40 @@ h3 {
 
 #### 2.3.1 failover 设计
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;设计故障切换（failover）的功能，就是要让系统能够及时检测出可能发生的路径故障，并将数据传输切换到备用路径上。我们的设计方法是，可以在结构体 `struct ump_bdev_iopath` 中添加新成员 `bool available` ，用于标志路径是否可用。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;设计故障切换（failover）的功能，就是要让系统能够及时检测出可能发生的路径故障，并将数据传输切换到备用路径上。为了完成这一点，需要在 fn_table（与后端通信的 API ）的 IO 请求函数中，将回调函数设置为我们自己实现的函数。
 
-当前路径出现故障时，系统应当能检测出来并触发故障切换，将数据传输**切换到备用路径上**，以确保数据的持续传输和服务的可用性
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;具体来说，我们在结构体 `struct ump_bdev_iopath` 中添加新成员 `bool available` ，用于标志路径是否可用。在函数 `ump_bdev_channel_create_cb` 中，当检测到路径增加时，我们把 `iopath->available` 的值初始化为 `true` 。在函数 `ump_bdev_io_completion_cb` 中，当检测到 IO 失败时，我们把 `iopath->available` 的值设置为 `false` ，并重新发出 IO 请求（在 IO 请求函数中会重新选择路径）。为了避免系统继续使用故障路径进行数据传输，我们对 IO 请求函数 `ump_bdev_submit_request` 进行修改，让其在查找 `iopath` 时，只查找 `iopath->available` 为 `true` 的路径。
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;值得注意的一点是，当 IO 请求失败时，`ump_bdev_channel` 和 `nvme_bdev_channel` 指针的值会重合，为了避免
 
 #### 2.3.2 failback 设计
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;设计故障恢复（failback）的功能，就是要让系统。
 
 ### 2.4 负载均衡功能设计
 
 #### 2.4.1 静态负载均衡设计
 
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如表2所示，我们设计了4种静态负载均衡算法，以固定的策略来分配 IO 请求给各个可用路径。
+
+<div style="display: grid; justify-content: center">
+
+|    算法     |                           算法逻辑                           |
+| :---------: | :----------------------------------------------------------: |
+| round robin |                按照设定的顺序选择路径下发 IO                 |
+|   random    |                   随机选择一个路径下发 IO                    |
+|   weight    | 在随机法的基础之上，为每条路径分配一个权重。权重越高，这条路径被选中的概率越大 |
+|    hash     | 对 IO 请求的状态信息进行哈希运算，再与路径列表大小进行取模运算，获得要进行 IO 下发的路径 |
+
+</div>
+
+<div style="text-align: center">表2 4种静态负载均衡算法</div>
+
 #### 2.4.2 动态负载均衡设计
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们设计了2种动态负载均衡算法（service_time、queue_length），从而能够根据系统当前状况动态地调整 IO 请求的分配情况。
+
+
 
 ## 3 系统实现
 
@@ -224,7 +247,7 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;综上所述，SPDK通过轮询、回调等机制，提供了一种定时调用和协作式多任务方式，使资源管理核调度更加灵活，实现了高效的CPU利用率核低延迟的IO处理方式。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在具体使用时，SPDK也为我们提供了丰富的接口，如表2所示（仅部分展示，详看[SDPK官方文档](https://spdk.io/)）。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在具体使用时，SPDK也为我们提供了丰富的接口，如表3所示（仅部分展示，详看[SDPK官方文档](https://spdk.io/)）。
 
 <div style="display: grid; justify-content: center">
 
@@ -238,7 +261,7 @@ h3 {
 
 </div>
 
-<div style="text-align: center">表2 SPDK 的部分函数接口</div>
+<div style="text-align: center">表3 SPDK 的部分函数接口</div>
 
 #### 3.1.2  设备注册
 

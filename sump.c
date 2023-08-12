@@ -1,5 +1,4 @@
 #include "sump.h"
-#include "../bdev/iscsi/bdev_iscsi.c"
 
 /* 全局变量，组织所有ump_bdev设备 */
 struct ump_bdev_manage ump_bdev_manage;

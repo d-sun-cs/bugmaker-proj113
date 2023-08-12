@@ -531,7 +531,6 @@ int ump_failback_io_fn(void *arg1)
     bdev_io->internal.caller_ctx = ump_failback_ctx;
 
     /* 提交I/O请求 */
-    // bdev_io->internal.ch->channel = iopath->io_channel;
     iopath->bdev->fn_table->submit_request(iopath->io_channel, bdev_io);
 
     return 0;
@@ -548,20 +547,9 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
         struct spdk_thread *thread = spdk_get_thread();
         struct spdk_poller *poller;
         spdk_poller_pause(ump_failback_ctx->iopath->reconnect_poller);
-        // spdk_poller_unregister(&(ump_failback_ctx->iopath->reconnect_poller));
+
         free(bdev_io);
         free(ump_failback_ctx);
-        // RB_FOREACH(poller, timed_pollers_tree, &thread->timed_pollers) {
-        //     if (strcmp(poller->name, "failback") == 0)
-        //     {
-        //         sump_printf("%s poller pause!\n", poller->name);
-        //         spdk_poller_pause(poller);
-        //         // spdk_poller_unregister(&poller);
-        //         free(bdev_io);
-        //         free(ump_failback_ctx);
-        //         return;
-        //     }
-        // }
     }
     return;
 }
