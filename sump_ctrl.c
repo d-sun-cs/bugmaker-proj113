@@ -489,16 +489,17 @@ int ump_bdev_channel_create_cb(void *io_device, void *ctx_buf)
 
         iopath->io_channel = io_channel;
         iopath->bdev = bdev;
-        iopath->available = true;
-        // iopath->io_time = 0;                // io时间初始化为最小，确保一开始每一条路径都会被加进去
-        ump_io_queue_init(&iopath->io_read_queue);     // io时间初始化为最小，确保一开始每一条路径都会被加进去
-        ump_io_queue_init(&iopath->io_write_queue);
         iopath->id = ump_channel->max_id++;
-        iopath->io_incomplete = 0;          // 未完成任务数初始化为0
-        iopath->reconnecting = false;
+        
+        // ump_io_queue_init(&iopath->io_read_queue);     // io时间初始化为最小，确保一开始每一条路径都会被加进去
+        // ump_io_queue_init(&iopath->io_write_queue);
+        // iopath->available = true;
+        // iopath->io_incomplete = 0;          // 未完成任务数初始化为0
+        // iopath->reconnecting = false;
+        // iopath->read_rate = 10e32;
+        // iopath->write_rate = 10e32;
+        ump_iopath_init(iopath);
         count[iopath->id] = 0;
-        iopath->read_rate = 10e32;
-        iopath->write_rate = 10e32;
         TAILQ_INSERT_TAIL(&ump_channel->iopath_list, iopath, tailq);
         sump_printf("%s's io channel is added\n", bdev->name);
     }

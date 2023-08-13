@@ -252,15 +252,16 @@ int ump_bdev_add_bdev(struct ump_bdev *mbdev, struct spdk_bdev *bdev)
                 struct ump_bdev_iopath *iopath = calloc(1, sizeof(struct ump_bdev_iopath));
                 iopath->io_channel = bdev->fn_table->get_io_channel(bdev->ctxt);
                 iopath->bdev = bdev;
-                iopath->available = true;
-                // iopath->io_time = 0;        
-                iopath->id = ch->max_id++;
-                iopath->io_incomplete = 0;  // 未完成任务数初始化为0
-                iopath->reconnecting = false;
-                ump_io_queue_init(&iopath->io_read_queue);         // io时间初始化为最小，确保一开始每一条路径都会被加进去
-                ump_io_queue_init(&iopath->io_write_queue);
-                iopath->read_rate = 10e32;
-                iopath->write_rate = 10e32;
+                // iopath->io_time = 0; 
+                iopath->id = ch->max_id++;       
+                // iopath->available = true;
+                // iopath->io_incomplete = 0;  // 未完成任务数初始化为0
+                // iopath->reconnecting = false;
+                // ump_io_queue_init(&iopath->io_read_queue);         // io时间初始化为最小，确保一开始每一条路径都会被加进去
+                // ump_io_queue_init(&iopath->io_write_queue);
+                // iopath->read_rate = 10e32;
+                // iopath->write_rate = 10e32;
+                ump_iopath_init(iopath);
                 count[iopath->id] = 0;
                 TAILQ_INSERT_TAIL(&ch->iopath_list, iopath, tailq);
                 return 0;

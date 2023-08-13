@@ -52,6 +52,17 @@ void ump_io_queue_init(struct io_queue *t_queue)
     t_queue->io_rate_avg = 10e32;
     t_queue->io_size_all = 0;
 }
+
+void ump_iopath_init(struct ump_bdev_iopath *iopath)
+{
+    iopath->available = true;
+    iopath->io_incomplete = 0;  // 未完成任务数初始化为0
+    iopath->reconnecting = false;
+    ump_io_queue_init(&iopath->io_read_queue);         // io时间初始化为最小，确保一开始每一条路径都会被加进去
+    ump_io_queue_init(&iopath->io_write_queue);
+    iopath->read_rate = 10e32;
+    iopath->write_rate = 10e32;
+}
 /**************************************************************************/
 /*******************************tools end********************************/
 /**************************************************************************/

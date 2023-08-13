@@ -163,7 +163,7 @@ h3 {
 |【基本特征】支持故障切换和恢复。<br/>当多路径软件检测到路径故障时，自动将 IO 切换到可用路径；<br/>当多路径软件检测到路径恢复后，自动将路径添加到可用路径列表。|基本完成|1. 通过 SPDK 的接口检测 IO 任务是否成功，若失败则放弃这条 `io_channel`，并重新选择路径下发 IO<br/> 2. 定期对被放弃的 `io_channel` 进行用例测试，若能成功完成 IO 任务，则重新启用这条路径|
 |【基本特征】支持负载均衡。<br/>主机与存储之间通过多条 IO 路径相连，IO 可同时通过多条路径一起下发。|基本完成|1. 接收到一批 IO 请求时，循环遍历所有可用 `io_channel`，轮流选择下发 IO<br/>2. 以不同的切换速度遍历各 IO 路径，尝试寻找到最佳切换频率|
 |【进阶特性】支持最优路径选择。<br/>自动选择一条最优路径下发 IO。|大致完成|
-| 【进阶特性】负载均衡场景下。<br/>支持不同的负载均衡算法，如 round_robin 等。|基本完成|1. 实现了4种静态负载算法（轮询、随机、加权、哈希）<br/>2. 实现了2种动态负载均衡算法（service_time、queue_length）|
+| 【进阶特性】负载均衡场景下。<br/>支持不同的负载均衡算法，如 round_robin 等。|基本完成|1. 实现了4种静态负载算法（轮询、随机、加权、哈希）<br/>2. 实现了3种动态负载均衡算法（service_time、queue_length、average_rate）|
 
 <div style="text-align: center">表1 项目的主要工作</div>
 
@@ -207,7 +207,7 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在**实现基础**部分，我们劫持了原生的 `spdk_bdev_register` 函数，并替换了 `spdk_bdev_fn_table` 回调函数。只有劫持了 SPDK 库函数，我们的主要代码才能开始运行，我们封装的回调才能被注册。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;随后，程序跳转至我们的主要代码处开始执行。我们遵循常见的软件架构设计模式，将主要代码拆分为了**数据层面**和**控制层面**，以实现清晰的职责分离。这一设计策略有助于提升代码的可维护性、可扩展性、可组织性。在**数据层面**，我们完成路径聚合、冗余屏蔽的功能，将来自同一 LUN 的多个 bdev 合并成一个，只呈现合并后的结果，隐藏掉多余的 bdev 。在**控制层面**，我们完成故障处理、负载均衡的功能，设计了故障切换（failover）和故障恢复（failback）的处理方案，并探究了各式各样的**静态负载均衡算法**（轮询、随机、加权、哈希）、**动态负载均衡算法**（service_time、queue_length）的性能表现。我们通过接口 `bdev_io_completion_cb` 来处理块设备 IO 请求完成时的情况，当 IO 请求成功时，执行正常的完成回调处理，当 IO 请求失败时，进行故障处理，并重新提交请求。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;随后，程序跳转至我们的主要代码处开始执行。我们遵循常见的软件架构设计模式，将主要代码拆分为了**数据层面**和**控制层面**，以实现清晰的职责分离。这一设计策略有助于提升代码的可维护性、可扩展性、可组织性。在**数据层面**，我们完成路径聚合、冗余屏蔽的功能，将来自同一 LUN 的多个 bdev 合并成一个，只呈现合并后的结果，隐藏掉多余的 bdev 。在**控制层面**，我们完成故障处理、负载均衡的功能，设计了故障切换（failover）和故障恢复（failback）的处理方案，并探究了各式各样的**静态负载均衡算法**（轮询、随机、加权、哈希）、**动态负载均衡算法**（service_time、queue_length、average_rate）的性能表现。我们通过接口 `bdev_io_completion_cb` 来处理块设备 IO 请求完成时的情况，当 IO 请求成功时，执行正常的完成回调处理，当 IO 请求失败时，进行故障处理，并重新提交请求。
 
 ### 2.3 路径聚合与冗余屏蔽功能设计
 
@@ -252,20 +252,25 @@ h3 {
 
 #### 2.5.2 动态负载均衡设计
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们设计了3种动态负载均衡算法（service_time、queue_length、average_rate），从而能够根据系统当前状况动态地调整 IO 请求的分配情况。其中，service_time算法考虑的指标是IO读写时延，queue_length算法考虑的指标是未完成任务数、average_rate算法考虑的指标是速度。同时，我们考虑了以下问题。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们设计了3种动态负载均衡算法（service_time、queue_length、average_rate），从而能够根据系统当前状况动态地调整 IO 请求的分配情况。其中，service_time算法考虑的指标是IO读写时延，queue_length算法考虑的指标是未完成任务数、average_rate算法考虑的指标是速度。同时，我们考虑了以下问题：
 
 - 为了避免IO性能波动带来的影响，采用平均时延/平均速度的指标；
-- 为了避免不同类型的IO性能差异带来的影响，需要区分读写类型;
-- 为了防止某些路径在性能改善后仍不能被选择，需要定期重置路径状态.
+- 为了避免不同类型的IO性能差异带来的影响，需要区分读写类型；
+- 为了防止某些路径在性能改善后仍不能被选择，需要定期重置路径状态。
 
-基于以上考虑，我们将负载均衡算法分为三个模块实现（如图[]）
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;基于以上考虑，我们将负载均衡算法分为三个模块实现（如图6）。
 
-- 路径选择模块：根据读写类型，遍历从当前设备的所有可用路径，选出最优的路径（平均时延最小/队列深度最低/平均速度最快）
-- 更新模块：当读写完成时，根据读写类型，更新路径状态（平均时延/队列深度/平均速度）
-- 重置模块：每隔一定时间（如1s），重置各条路径状态
+- 路径选择模块：根据读写类型，遍历从当前设备的所有可用路径，选出最优的路径（平均时延最小/队列深度最低/平均速度最快）。
+- 更新模块：当读写完成时，根据读写类型，更新路径状态（平均时延/队列深度/平均速度）。
+- 重置模块：每隔一定时间（如1s），重置各条路径状态。
 
-![](./assets/load_balance_update_design.png)
+<div style="text-align: center">
 
+![](./assets/fig6-load_balance_update_design.png)
+
+</div>
+
+<div style="text-align: center">图6 </div>
 
 ## 3 系统实现
 
@@ -965,11 +970,13 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
 #### 3.7.1 静态负载均衡
 
-##### 3.7.1.1 round_robin [[12]](#refer-anchor-12)
+##### 3.7.1.1 round_robin
 
 - 实现函数：ump_find_iopath_round_robin
 
-- 主要思路：按照设定的顺序选择路径下发IO
+- 主要思路：按照设定的顺序选择路径下发 IO
+
+- 参考文献：[[12]](#refer-anchor-12)
 
 - 关键代码：
 
@@ -990,11 +997,13 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
   }
   ```
 
-##### 3.7.1.2 random [[13]](#refer-anchor-13)
+##### 3.7.1.2 random
 
 - 实现函数：ump_find_iopath_random
 
 - 主要思路：随机选择一个路径下发 IO
+
+- 参考文献：[[13]](#refer-anchor-13)
 
 - 关键代码：
 
@@ -1012,11 +1021,13 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
   }
   ```
 
-##### 3.7.1.3 weight [[14]](#refer-anchor-14)
+##### 3.7.1.3 weight
 
 - 实现函数：ump_find_iopath_random_weight_static
 
 - 主要思路：在随机法的基础之上，为每条路径分配一个权重。权重越高，这条路径被选中的概率越大
+
+- 参考文献：[[14]](#refer-anchor-14)
 
 - 关键代码：
 
@@ -1036,11 +1047,13 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
   }
   ```
 
-##### 3.7.1.4 hash [[15]](#refer-anchor-15)
+##### 3.7.1.4 hash
 
 - 实现函数：ump_find_iopath_hash
 
 - 主要思路：对 IO 请求的状态信息进行哈希运算，再与路径列表大小进行取模运算，获得要进行 IO 下发的路径
+
+- 参考文献：[[15]](#refer-anchor-15)
 
 - 关键代码：
 
@@ -1125,7 +1138,7 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
   <div style="text-align: center">图19 动态负载均衡更新模块流程</div>
 
-##### （3）重置模块
+##### 3.7.2.3 重置模块
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为了防止某些路径一直不被使用，我们基于SPDK的轮询机制，注册了一个poller，用于实现各路径状态重置。
 

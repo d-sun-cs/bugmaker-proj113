@@ -287,6 +287,7 @@ int ump_failback_io_fn(void *arg1);
 void sump_printf(const char *fmt, ...);
 struct ump_bdev *get_ump_bdev_by_uuid(struct spdk_uuid *uuid);
 void ump_io_queue_init(struct io_queue *t_queue);
+void ump_iopath_init(struct ump_bdev_iopath *iopath);
 
 /* sump.c */
 int ump_bdev_construct(struct spdk_bdev *bdev);
