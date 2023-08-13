@@ -37,7 +37,7 @@ avg_rate: ${SRC}
 	
 
 run:
-	@LD_PRELOAD=/usr/lib64/ump.so ../../build/bin/vhost -m 0x2 -r /var/tmp/vhost.sock -S /var/tmp -s 128 -R --num-trace-entries 0
+	@LD_PRELOAD=/usr/lib64/ump.so ../../build/bin/vhost -m 0x2 -r /var/tmp/vhost.sock 
 
 push:
 	git add .; git commit -m update; git push; git push gitee

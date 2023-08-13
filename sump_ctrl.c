@@ -26,11 +26,9 @@ void ump_bdev_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, void 
 
     if (success)
     {
-#ifdef TIME
-        update_io_time(iopath, bdev_io);                                            // 负载均衡算法：server-time
-#elif QUEUE
-        iopath->io_incomplete--;                                                    // 负载均衡算法：queue-length
-#endif
+
+        update_iopath(iopath, bdev_io);                                            // 负载均衡算法：更新模块
+
         // 调用上层回调函数
         completion_ctx->real_completion_cb(bdev_io, success, completion_ctx->real_caller_ctx);
         free(completion_ctx);
@@ -162,8 +160,11 @@ struct ump_bdev_iopath *ump_find_iopath_service_time(struct ump_bdev_channel *um
     // sump_printf("%s's IO channel is chosen\n", iopath_chosen->bdev->name);
     return iopath_chosen;
 }
-void update_io_time(struct ump_bdev_iopath *iopath, struct spdk_bdev_io *bdev_io)
+void update_iopath(struct ump_bdev_iopath *iopath, struct spdk_bdev_io *bdev_io)
 {
+#if QUEUE
+        iopath->io_incomplete--;                                                    // 负载均衡算法：queue-length
+#endif
     struct io_queue_ele *time_ele = calloc(1, sizeof(struct io_queue_ele));
     if (time_ele == NULL)
     {
@@ -176,20 +177,20 @@ void update_io_time(struct ump_bdev_iopath *iopath, struct spdk_bdev_io *bdev_io
 
     if (bdev_io->type == SPDK_BDEV_IO_TYPE_READ)
     {
-        update_io_time_detail(time_ele, &iopath->io_read_queue);
+        update_iopath_detail(time_ele, &iopath->io_read_queue);
 
         tmp = (double)time_ele->io_size / (double)time_ele->io_time;
         iopath->read_rate = tmp * spdk_get_ticks_hz();
     }
     else
     {
-        update_io_time_detail(time_ele, &iopath->io_write_queue);
+        update_iopath_detail(time_ele, &iopath->io_write_queue);
 
         tmp = (double)time_ele->io_size / (double)time_ele->io_time;
         iopath->write_rate = tmp * spdk_get_ticks_hz();
     }
 }
-void update_io_time_detail(struct io_queue_ele *time_ele, struct io_queue *t_queue)
+void update_iopath_detail(struct io_queue_ele *time_ele, struct io_queue *t_queue)
 {
     double tmp;
 
@@ -311,8 +312,8 @@ struct ump_bdev_iopath *ump_find_iopath_random(struct ump_bdev_channel *ump_chan
 struct ump_bdev_iopath *ump_find_iopath_random_weight_static(struct ump_bdev_channel *ump_channel)
 {
     struct ump_bdev_iopath *iopath;
-    int factor1, chose_id;
-    float factor2;
+    int factor1, chose_id, i;
+    float factor2, *p;
     
     // 权重，暂时设定为4条路径
     float w[4] = {0.5, 0.2, 0.2, 0.1};
@@ -321,7 +322,7 @@ struct ump_bdev_iopath *ump_find_iopath_random_weight_static(struct ump_bdev_cha
     // 累积和
     float s[4];
     s[0] = w[0];
-    for (int i = 1; i < 4; i++)
+    for (i = 1; i < 4; i++)
         s[i] = s[i - 1] + w[i];
     // printf("%f,%f\n", s[3],s[3]-1.0);
     // if (s[3] < 1.0+1e-6 && s[3] > 1.0-1e-6)
@@ -341,14 +342,23 @@ struct ump_bdev_iopath *ump_find_iopath_random_weight_static(struct ump_bdev_cha
         factor2 = (float)(rand() % factor1);
 
         factor2 = factor2 / factor1;
-        if (factor2 < s[0])
-            chose_id = 0;
-        else if (factor2 < s[1])
-            chose_id = 1;
-        else if (factor2 < s[2])
-            chose_id = 2;
-        else if (factor2 < s[3])
-            chose_id = 3;
+        // if (factor2 < s[0])
+        //     chose_id = 0;
+        // else if (factor2 < s[1])
+        //     chose_id = 1;
+        // else if (factor2 < s[2])
+        //     chose_id = 2;
+        // else if (factor2 < s[3])
+        //     chose_id = 3;
+        p = s;
+        for (i = 0 ;; p++, i++)
+        {
+            if(factor2 < *p)
+            {
+                chose_id = i;
+                break;
+            }
+        }
 
         TAILQ_FOREACH(iopath, &ump_channel->iopath_list, tailq)
         {
@@ -505,7 +515,7 @@ int ump_io_count_fn()
     for (int i = 0; i < 4; i++)
     {
 // #ifdef DEBUG_OUT
-//         printf("path %d %ld KB\n", i, count[i]/1024);
+        printf("path %d %ld KB\n", i, count[i]/1024);
 // #endif
     }
 

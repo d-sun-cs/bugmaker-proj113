@@ -136,6 +136,22 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;总之，通过使用 SPDK ，开发者可以实现高性能的存储应用程序。SPDK 的设计理念是尽量减少不必要的中间层和复杂性，以降低开销并提高性能。它提供了一套丰富的工具和库，使开发者能够更好地利用现代存储设备的潜力，从而构建出高效可靠的存储解决方案。
 
+#### 1.2.3 存储网络协议
+
+- iSCSI 
+  - Target
+  - Portal
+  - Initiator
+- NVMe-oF
+  - Subsystem
+
+
+#### 1.2.4 虚拟化协议
+
+- virtio-SCSI
+- vhost-user
+
+
 ### 1.3 项目的主要工作
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`sump` 是竞赛驱动型项目，我们的所有主要工作都完全围绕赛题要求进行，具体如表1所示。
@@ -186,33 +202,33 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;随后，程序跳转至我们的主要代码处开始执行。我们遵循常见的软件架构设计模式，将主要代码拆分为了**数据层面**和**控制层面**，以实现清晰的职责分离。这一设计策略有助于提升代码的可维护性、可扩展性、可组织性。在**数据层面**，我们完成路径聚合、冗余屏蔽的功能，将来自同一 LUN 的多个 bdev 合并成一个，只呈现合并后的结果，隐藏掉多余的 bdev 。在**控制层面**，我们完成故障处理、负载均衡的功能，设计了故障切换（failover）和故障恢复（failback）的处理方案，并探究了各式各样的**静态负载均衡算法**（轮询、随机、加权、哈希）、**动态负载均衡算法**（service_time、queue_length）的性能表现。我们通过接口 `bdev_io_completion_cb` 来处理块设备 IO 请求完成时的情况，当 IO 请求成功时，执行正常的完成回调处理，当 IO 请求失败时，进行故障处理，并重新提交请求。
 
-### 2.3 路径聚合、冗余屏蔽功能设计
+### 2.3 路径聚合与冗余屏蔽功能设计
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在块设备存储网络中，一个“块设备”即是一条“ IO 路径”，因此进行路径的选择、聚合与屏蔽，实质上就是在对块设备进行选择、聚合与屏蔽。我们在成功劫持注册函数后，只向上注册多条冗余路径中的一条，即只注册多个冗余块设备中的一个，这样就完成了**冗余屏蔽**。我们通过替换回调函数，在接收到 IO 请求时，从多个冗余路径中选择一条下发 IO ，完成**路径选择**。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在对多个块设备（即 IO 路径）进行组织时，我们参考 SPDK 框架进行设计，使用了 `TAILQ` 数据结构。`TAILQ` 是包含各个块设备元素的双向链表，用途广泛，可支持高效的插入与删除。我们通过全局唯一的 uuid 编号来尝试获取已注册的多路径块设备 `mbdev` ，从而识别出冗余的块设备。如果已经存在具有相同 uuid 的 `mbdev` ，则将该 `bdev` 添加到 `mbdev` 的列表中；如果不存在，则调用 `ump_bdev_construct` 函数构造一个新的多路径块设备。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`ump_bdev_construct` 函数用于构造一个新的多路径块设备 `mbdev` 。在这个函数中，它首先初始化了一个存储块设备的 `TAILQ` 链表 `spdk_bdev_list` ，然后将当前的 `bdev` 添加到这个链表中。接着，它通过 `spdk_io_device_register` 函数将 `mbdev` 注册为一个 I/O 设备，以便在后续的 I/O 操作中进行回调。最后，通过 `real_spdk_bdev_register` 函数将底层的实际块设备 `bdev` 注册。`ump_bdev_add_bdev` 函数用于将来自同一物理磁盘的冗余块设备 `bdev` 加入到同一多路径块设备 `mbdev` 的链表中。这个函数的逻辑很简单，只是将新的 `bdev 添加到 mbdev 的块设备列表中。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`ump_bdev_construct` 函数用于构造一个新的多路径块设备 `mbdev` 。在这个函数中，它首先初始化了一个存储块设备的 `TAILQ` 链表 `spdk_bdev_list` ，然后将当前的 `bdev` 添加到这个链表中。接着，它通过 `spdk_io_device_register` 函数将 `mbdev` 注册为一个 I/O 设备，以便在后续的 I/O 操作中进行回调。最后，通过 `real_spdk_bdev_register` 函数将底层的实际块设备 `bdev` 注册。`ump_bdev_add_bdev` 函数用于将来自同一物理磁盘的冗余块设备 `bdev` 加入到同一多路径块设备 `mbdev` 的链表中。这个函数的逻辑很简单，只是将新的 `bdev` 添加到 `mbdev` 的块设备列表中。
 
 ### 2.4 故障处理功能设计
 
 #### 2.4.1 failover 设计
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;设计故障切换（failover）的功能，就是要让系统能够及时检测出可能发生的路径故障，并将数据传输切换到备用路径上。为了完成这一点，需要在 fn_table（与后端通信的 API ）的 IO 请求函数中，将回调函数设置为我们自己实现的函数。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;要完成故障切换（failover）的功能，需要在检测到 IO 失败后会将路径设置为不可用，并重新提交 IO 请求，然后使用 `ump_bdev_find_iopath` 函数，基于系统当前的负载均衡策略，。观察函数 `ump_bdev_submit_request` 可以发现，IO 请求函数会调用 `ump_bdev_find_iopath` 函数获取 IO 路径，而该函数只会从可用路径中挑选一条并返回。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;具体来说，我们在结构体 `struct ump_bdev_iopath` 中添加新成员 `bool available` ，用于标志路径是否可用。在函数 `ump_bdev_channel_create_cb` 中，当检测到路径增加时，我们把 `iopath->available` 的值初始化为 `true` 。在函数 `ump_bdev_io_completion_cb` 中，当检测到 IO 失败时，我们把 `iopath->available` 的值设置为 `false` ，并重新发出 IO 请求（在 IO 请求函数中会重新选择路径）。为了避免系统继续使用故障路径进行数据传输，我们对 IO 请求函数 `ump_bdev_submit_request` 进行修改，让其在查找 `iopath` 时，只查找 `iopath->available` 为 `true` 的路径。
-
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;值得注意的是，当 IO 请求失败时，`ump_bdev_channel` 和 `nvme_bdev_channel` 指针的值会重合，为了避免 `ump_bdev_channel` 的成员被错误修改，需要预先在 `ump_bdev_channel` 中填充 `nvme_bdev_channel` 的成员。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;综合以上两点可知，IO失败后，系统重新挑选一条可用路径，并重新提交IO请求，进而实现故障切换功能。
 
 #### 2.4.2 failback 设计
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;设计故障恢复（failback）的功能，就是要让系统。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;设计故障恢复（failback）的功能，就是要让系统正确判断路径是否已经重连，从而恢复故障路径。
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们的解决思路是，轮询。
 
 ### 2.5 负载均衡功能设计
 
 #### 2.5.1 静态负载均衡设计
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如表2所示，我们设计了4种静态负载均衡算法，以固定的策略来分配 IO 请求给各个可用路径。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们设计了4种静态负载均衡算法，以固定的策略来分配 IO 请求给各个可用路径。它们的主要算法逻辑如表2所示。
 
 <div style="display: grid; justify-content: center">
 
@@ -395,7 +411,7 @@ h3 {
 
 - 代码：
 
-  ```C
+  ```c
   int spdk_bdev_register(struct spdk_bdev *bdev)
   {
       sump_printf("successfully hijack function <spdk_bdev_register> of shared objects\n");
@@ -451,7 +467,7 @@ h3 {
 
    - 代码：
 
-     ```C
+     ```c
      static struct ump_bdev *get_ump_bdev_by_uuid(struct spdk_uuid *uuid)
      {
          struct ump_bdev *mbdev = NULL;
@@ -482,7 +498,7 @@ h3 {
 
    - 代码：
 
-     ```C
+     ```c
      static int ump_bdev_construct(struct spdk_bdev *bdev)
      {
          char uuid_str[SPDK_UUID_STRING_LEN] = {0};
@@ -587,7 +603,7 @@ h3 {
 
    - 代码：
 
-     ```C
+     ```c
      static int ump_bdev_add_bdev(struct ump_bdev *mbdev, struct spdk_bdev *bdev)
      {
          // 带链表的bdev
@@ -617,7 +633,7 @@ h3 {
 
 - 全局静态变量umplib_fn_table
 
-  ```C
+  ```c
   static const struct spdk_bdev_fn_table umplib_fn_table = {
       .destruct = ump_bdev_destruct,
       .submit_request = ump_bdev_submit_request,
@@ -666,7 +682,7 @@ h3 {
 
 - 代码：
 
-  ```C
+  ```c
   static void ump_bdev_submit_request(struct spdk_io_channel *ch, struct spdk_bdev_io *bdev_io)
   {
       struct ump_bdev_channel *ump_channel = NULL;
@@ -727,7 +743,7 @@ h3 {
 
 - 代码：
 
-  ```C
+  ```c
   void ump_bdev_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, void *cb_arg)
   {
       struct ump_bdev_io_completion_ctx *completion_ctx = cb_arg;
@@ -770,10 +786,11 @@ h3 {
 
 ##### 3.6.2.1 故障切换
 
-- 从[3.6.1 `ump_bdev_io_completion_cb` 函数](#_361-ump_bdev_io_completion_cb函数)可知，IO失败后会将路径置为不可用，并重新提交IO请求；
-- 从 `3.5.3 ump_bdev_submit_request函数 `可知，IO请求函数会调用**ump_bdev_find_iopath**函数获取I/O路径，而该函数只会从可用路径中挑选一条并返回（详见`3.7 负载均衡`）。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;实现故障切换（failover）的功能，就是要让系统能够及时检测出可能发生的路径故障，并将数据传输切换到备用路径上。为了完成这一点，需要在 fn_table（与后端通信的 API ）的 IO 请求函数中，将回调函数设置为我们自己实现的函数。
 
-综合以上两点可知，IO失败后，系统重新挑选一条可用路径，并重新提交IO请求，进而实现故障切换功能。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们在结构体 `struct ump_bdev_iopath` 中添加新成员 `bool available` ，用于标志路径是否可用。在函数 `ump_bdev_channel_create_cb` 中，当检测到路径增加时，我们把 `iopath->available` 的值初始化为 `true` 。在函数 `ump_bdev_io_completion_cb` 中，当检测到 IO 失败时，我们把 `iopath->available` 的值设置为 `false` ，并重新发出 IO 请求（在 IO 请求函数中会重新选择路径）。为了避免系统继续使用故障路径进行数据传输，我们对 IO 请求函数 `ump_bdev_submit_request` 进行修改，让其在查找 `iopath` 时，只查找 `iopath->available` 为 `true` 的路径。
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;值得注意的是，当 IO 请求失败时，`ump_bdev_channel` 和 `nvme_bdev_channel` 指针的值会重合，为了避免 `ump_bdev_channel` 的成员被错误修改，需要预先在 `ump_bdev_channel` 中填充 `nvme_bdev_channel` 的成员。
 
 ##### 3.6.2.2 故障恢复
 
@@ -783,7 +800,7 @@ h3 {
 
 ##### 3.6.2.3 代码实现
 
-```C
+```c
 void ump_failback(struct ump_bdev_iopath *iopath, struct spdk_bdev_io *bdev_io)
 {
     if (iopath->reconnecting)
@@ -843,65 +860,67 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
 - [劫持动态库展示](#_41-劫持动态库展示)
 - [路径聚合展示](#_42-路径聚合展示)
-- [故障处理展示](#_43-故障处理展示)
+- [故障容忍展示](#_43-故障容忍展示)
 - [负载均衡展示](#_44-负载均衡展示)
 
 ### 4.0 环境搭建
 
-将 SPDK 编译成动态库，：
+#### 4.0.0 安装 SPDK
+
+下载 SPDK ，将其编译成**动态链接库**，启用 iSCSI 功能，并将 NVMe 磁盘挂载到 SPDK **用户态驱动**下：
 
 ```shell
-sudo make clean
+git clone https://github.com/spdk/spdk --recursive
+sudo scripts/pkgdep.sh --all
 sudo ./configure --with-shared
 sudo make
+sudo scripts/setup.sh
 ```
 
-存储端：
+#### 4.0.1 启动 NVMe over TCP 存储端
 
-1. 启动 nvmf_tgt
+开启基于 NVMe over TCP 存储网络协议的**存储端**：
 
-   ```shell
-   sudo ./build/bin/nvmf_tgt -m 0x1 -r /var/tmp/nvmf.sock
-   ```
-2. 创建 NVMe-oF Subsystem 与监听端口
+```shell
+# 1. 启动 SPDK NVMe-oF Target
+sudo ./build/bin/nvmf_tgt -m 0x1 -r /var/tmp/nvmf.sock
+# 2. 开启基于 TCP 的存储网络传输模式
+sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_create_transport -t tcp
+# 3. 创建 NVMe-oF 子系统
+sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_create_subsystem -a nqn.2016-06.io.spdk:cnode1
+# 4. 添加 4 个监听端口
+sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_add_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a 127.0.0.1 -f ipv4 -s 4420
+sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_add_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a 127.0.0.1 -f ipv4 -s 4421
+sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_add_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a 127.0.0.1 -f ipv4 -s 4422
+sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_add_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a 127.0.0.1 -f ipv4 -s 4423
+# 5. 将 NVMe 磁盘以 SPDK 块设备的形式加入 NVMe-oF 子系统中
+sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock bdev_nvme_attach_controller -b NVMe0 -t PCIe -a 0000:02:00.0
+sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_add_ns nqn.2016-06.io.spdk:cnode1 NVMe0n1
+# 6. 查看创建好的 NVMe-oF 子系统
+sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_get_subsystems
+# 7. （在故障处理测试时）移除 NVMe-oF 子系统的某个监听端口
+sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_remove_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a 127.0.0.1 -f ipv4 -s 4420
+sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_remove_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a 127.0.0.1 -f ipv4 -s 4421
+sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_remove_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a 127.0.0.1 -f ipv4 -s 4422
+sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_remove_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a 127.0.0.1 -f ipv4 -s 4423
+```
 
-   ```shell
-   sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_create_transport -t tcp
+#### 4.0.2 启动 SPDK iSCSI Target 存储端
 
-   sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_create_subsystem -a nqn.2016-06.io.spdk:cnode1
+开启基于 iSCSI 存储网络协议的**存储端**：
 
-   sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_add_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a 127.0.0.1 -f ipv4 -s 4420
+```shell
+# 1. 启动 SPDK iSCSI Target
+sudo ./build/bin/iscsi_tgt -m 0x1 -r /var/tmp/iscsi.sock
+# 2. 指定允许连接此存储端的主机地址
+sudo ./scripts/rpc.py -s /var/tmp/iscsi.sock iscsi_create_initiator_group 1 ANY 127.0.0.1/32
+# 3. 指定存储端的 4 个监听端口
+sudo ./scripts/rpc.py -s /var/tmp/iscsi.sock iscsi_create_portal_group 2 "127.0.0.1:4420 127.0.0.1:4421 127.0.0.1:4422 127.0.0.1:4423"
+# 4. 将 NVMe 磁盘以 SPDK 块设备的形式加入 iSCSI Target 中
+sudo ./scripts/rpc.py -s /var/tmp/iscsi.sock bdev_nvme_attach_controller -b NVMe0 -t PCIe -a 0000:02:00.0
+sudo ./scripts/rpc.py -s /var/tmp/iscsi.sock iscsi_create_target_node disk1 "Data Disk1" "NVMe0n1:0" 2:1 1024 -d
+```
 
-   sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_add_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a 127.0.0.1 -f ipv4 -s 4421
-
-   sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_add_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a 127.0.0.1 -f ipv4 -s 4422
-
-   sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_add_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a 127.0.0.1 -f ipv4 -s 4423
-   ```
-3. 创建 NVMe 块设备并加入 NVMe-oF Subsystem
-
-   ```shell
-   sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock bdev_nvme_attach_controller -b NVMe0 -t PCIe -a 0000:02:00.0
-
-   sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_add_ns nqn.2016-06.io.spdk:cnode1 NVMe0n1
-   ```
-4. 查看创建好的 NVMe-oF Subsystems
-
-   ```shell
-   sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_get_subsystems
-   ```
-
-5. 移除 NVMe-oF Subsystem 监听端口
-
-   ```shell
-   sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_remove_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a 127.0.0.1 -f ipv4 -s 4420
-
-   sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_remove_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a 127.0.0.1 -f ipv4 -s 4421
-
-   sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_remove_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a 127.0.0.1 -f ipv4 -s 4422
-
-   sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_remove_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a 127.0.0.1 -f ipv4 -s 4423
-   ```
 
 主机端：
 
@@ -915,7 +934,7 @@ sudo make
 2. 连接存储端
 
    ```shell
-   sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b Nvme0 -t tcp -a 10.250.166.41 -f ipv4 -s 44200 -n "nqn.2016-06.io.spdk:cnode1"
+   sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b Nvme0 -t tcp -a 10.250.166.41 -f ipv4 -s 4420 -n "nqn.2016-06.io.spdk:cnode1"
 
    sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b Nvme1 -t tcp -a 127.0.0.1 -f ipv4 -s 4421 -n "nqn.2016-06.io.spdk:cnode1"
 
@@ -1034,7 +1053,7 @@ QEMU 客户端：（暂未使用）
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;因为连接的是同一块 NVMe 硬盘，所以 uuid 都是相同的，我们会把具有相同 uuid 的 `bdev` 聚合成一块，所以这些现象是符合预期的。
 
-### 4.3 故障处理展示
+### 4.3 故障容忍展示
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;继续以<a href="#/?id=_42-路径聚合展示">路径聚合展示</a>部分搭建的场景举例，如果直接使用原生的 SPDK Vhost Target，将连接的一条 IO 路径挂载到 `nbd` 硬盘上：
 
