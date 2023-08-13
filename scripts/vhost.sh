@@ -60,21 +60,6 @@ done
 # 2. 编译
 cd ../
 
-cd ./nvme
-sudo make
-sudo make install
-cd ../
-
-cd ./nvmf
-sudo make
-sudo make install
-cd ../
-
-cd ./iscsi
-sudo make
-sudo make install
-cd ../
-
 make ${method}
 
 # 3. 运行主机端，启动vhost

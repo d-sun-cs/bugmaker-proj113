@@ -859,7 +859,7 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
 ### 4.0 环境搭建
 
-#### 4.0.0 安装 SPDK
+#### 4.0.0 安装 SPDK 和本项目模块
 
 下载 SPDK ，将其编译成**动态链接库**，启用 iSCSI 功能，并将 NVMe 磁盘挂载到 SPDK **用户态驱动**下：
 
@@ -869,6 +869,14 @@ sudo scripts/pkgdep.sh --all
 sudo ./configure --with-shared
 sudo make
 sudo scripts/setup.sh
+```
+
+拉取本项目模块到 SPDK 项目的 module 目录下，并将其重命名为 sump：
+
+```shell
+cd module
+git clone https://gitlab.eduxiji.net/202318123111333/project1466467-176092.git
+mv project1466467-176092 sump
 ```
 
 #### 4.0.1 启动 NVMe over TCP 存储端
@@ -899,6 +907,15 @@ sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_remove_listener nqn.2
 sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_remove_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a 127.0.0.1 -f ipv4 -s 4423
 ```
 
+上述部分也可以通过运行本项目提供的脚本文件直接完成：
+
+```shell
+cd module/sump/scripts
+sudo ./target.sh
+```
+
+注：每次运行时，只能选择一种存储端启动
+
 #### 4.0.2 启动 SPDK iSCSI Target 存储端
 
 开启基于 iSCSI 存储网络协议的**存储端**：
@@ -915,92 +932,152 @@ sudo ./scripts/rpc.py -s /var/tmp/iscsi.sock bdev_nvme_attach_controller -b NVMe
 sudo ./scripts/rpc.py -s /var/tmp/iscsi.sock iscsi_create_target_node disk1 "Data Disk1" "NVMe0n1:0" 2:1 1024 -d
 ```
 
-#### 4.0.3 启动 SPDK vhost Target 主机端
-
-启动基于 Vhost-user 协议的 Virtualized IO 主机端：
+上述部分也可以通过运行本项目提供的脚本文件直接完成：
 
 ```shell
-
+cd module/sump/scripts
+sudo ./target.sh -s iscsi
 ```
 
-1. 启动 vhost
+注：每次运行时，只能选择一种存储端启动
 
-   ```shell
-   cd module/sump
-   sudo make debug
-   sudo make run
-   ```
-2. 连接存储端
+#### 4.0.3 启动 SPDK vhost Target 主机端
 
-   ```shell
-   sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b Nvme0 -t tcp -a 10.250.166.41 -f ipv4 -s 4420 -n "nqn.2016-06.io.spdk:cnode1"
+启动基于 Vhost-user 协议的 Virtualized IO 主机端（相关于 QEMU 虚拟机的存储后端）：
 
-   sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b Nvme1 -t tcp -a 127.0.0.1 -f ipv4 -s 4421 -n "nqn.2016-06.io.spdk:cnode1"
+```shell
+# 启动没有多路径功能的 SPDK 原生 Vhost Target
+# sudo build/bin/vhost -m 0x2 -r /var/tmp/vhost.sock 
+# 启动具有多路径功能的 Vhost Target（默认使用队列深度负载均衡算法）
+cd module/sump
+sudo make
+sudo make run
+```
 
-   sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b Nvme2 -t tcp -a 127.0.0.1 -f ipv4 -s 4422 -n "nqn.2016-06.io.spdk:cnode1"
+连接 SPDK NVMe over TCP 存储端：
 
-   sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b Nvme3 -t tcp -a 127.0.0.1 -f ipv4 -s 4423 -n "nqn.2016-06.io.spdk:cnode1"
-   ```
-3. 查询远程 bdev
+```shell
+sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b Nvme0 -t tcp -a 127.0.0.1 -f ipv4 -s 4420 -n "nqn.2016-06.io.spdk:cnode1"
+sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b Nvme1 -t tcp -a 127.0.0.1 -f ipv4 -s 4421 -n "nqn.2016-06.io.spdk:cnode1"
+sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b Nvme2 -t tcp -a 127.0.0.1 -f ipv4 -s 4422 -n "nqn.2016-06.io.spdk:cnode1"
+sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b Nvme3 -t tcp -a 127.0.0.1 -f ipv4 -s 4423 -n "nqn.2016-06.io.spdk:cnode1"
+```
 
-   ```shell
-   sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_get_bdevs
-   ```
+连接 SPDK iSCSI 存储端：
 
-4. 移除存储端连接
+```shell
+sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_iscsi_create -b iSCSI0 -i iqn.2016-06.io.spdk:init0 --url iscsi://127.0.0.1:4420/iqn.2016-06.io.spdk:disk1/0
+sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_iscsi_create -b iSCSI1 -i iqn.2016-06.io.spdk:init1 --url iscsi://127.0.0.1:4421/iqn.2016-06.io.spdk:disk1/0
+sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_iscsi_create -b iSCSI2 -i iqn.2016-06.io.spdk:init2 --url iscsi://127.0.0.1:4422/iqn.2016-06.io.spdk:disk1/0
+sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_iscsi_create -b iSCSI3 -i iqn.2016-06.io.spdk:init3 --url iscsi://127.0.0.1:4423/iqn.2016-06.io.spdk:disk1/0
+```
 
-   ```shell
-   sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_detach_controller Nvme0
+查询远程 SPDK 多路径块设备：
 
-   sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_detach_controller Nvme1
+```shell
+sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_get_bdevs
+```
 
-   sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_detach_controller Nvme2
+上述部分也可以通过运行本项目提供的脚本文件直接完成：
 
-   sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_detach_controller Nvme3
-   ```
+```shell
+cd module/sump/scripts
+# 连接 SPDK NVMe over TCP 存储端
+sudo ./vhost.sh -q qemu
+# 连接 SPDK iSCSI 存储端
+sudo ./vhost.sh -q qemu -s iscsi
+```
 
-IO 下发端：
+注：每次运行时，只能选择一种存储端链接
 
-1. 将 bdev 挂载到 nbd
+#### 4.0.4 通过 QEMU 虚拟机下发 IO
 
-   ```shell
-   sudo modprobe nbd
-   sudo ./scripts/rpc.py -s /var/tmp/vhost.sock nbd_start_disk ump-bdev-00000000-0000-0000-0000-000000000000 /dev/nbd0
-   ```
+> 需要先通过[下载链接]()将 QEMU 镜像下载至 /var/tmp/guest_os_image.img
 
-2. 对 `/mnt/nbd0` 进行 IO 操作
+将多路径块设备作为存储后端，启动 QEMU 虚拟机，并使用 fio 工具下发 IO：
 
-   ```shell
-   sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -filename=/dev/nbd0 -name="BS 4KB randrw test" -iodepth=16 -runtime=10
-   ```
+```shell
+# 1. 将多路径块设备加入到 Vhost-SCSI 后端存储设备中
+sudo ./scripts/rpc.py -s /var/tmp/vhost.sock vhost_create_scsi_controller --cpumask 0x2 vhost.0
+sudo ./scripts/rpc.py -s /var/tmp/vhost.sock vhost_scsi_controller_add_target vhost.0 0 ump-bdev-32c4e862-0bc8-4742-ae39-d3982ab4b28a
+# 注：ump-bdev-32c4e862-0bc8-4742-ae39-d3982ab4b28a 为通过 bdev_get_bdevs 查询到的设备名，其后缀是 uuid
+# 2. 将多路径设备作为存储后端，启动 QEMU
+sudo qemu-system-x86_64 \
+-nographic \
+--enable-kvm \
+-cpu host -smp 2 \
+-m 1024M -object memory-backend-file,id=mem0,size=1024M,mem-path=/dev/hugepages,share=on -numa node,memdev=mem0 \
+-drive file=/var/tmp/guest_os_image.qcow2,if=none,id=disk \
+-device ide-hd,drive=disk,bootindex=0 \
+-chardev socket,id=spdk_vhost_scsi0,path=/var/tmp/vhost.0 \
+-device vhost-user-scsi-pci,id=scsi0,chardev=spdk_vhost_scsi0,num_queues=2 
+# 3. 在 QEMU 虚拟机中对多路径设备下发 IO
+sudo fio -filename=/dev/sda \
+-ioengine=libaio \
+-bs=1k \
+-direct=1 \
+-rw=randrw \
+-name="BS 1KB randrw test" \
+-iodepth=16 \
+-runtime=10 \
+-write_bw_log=rw \
+-write_lat_log=rw \
+-write_iops_log=rw
+```
 
-4. 使用完后，解除挂载
+如果需要在 QEMU 虚拟机中安装 fio 软件，可以参考如下步骤：
 
-   ```
-   sudo ./scripts/rpc.py -s /var/tmp/vhost.sock nbd_stop_disk /dev/nbd0
-   ```
+```shell
+# 1. 将 fio 软件所需库下载到 QEMU 共享文件夹
+dd if=/dev/zero of=/var/tmp/share.img bs=1MB count=64
+mkfs.ext4 /var/tmp/share.img
+mkdir /tmp/share
+sudo mount -o loop /var/tmp/share.img /tmp/share
+cd /tmp/share
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/fio-3.7-2.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/libaio-0.3.109-13.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/libibverbs-22.4-5.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/libpmem-1.5.1-2.1.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/libpmemblk-1.5.1-2.1.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/librados2-10.2.5-4.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/librbd1-10.2.5-4.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/librdmacm-22.4-5.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/libnl3-3.2.28-4.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/daxctl-libs-65-5.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/ndctl-libs-65-5.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/boost-iostreams-1.53.0-28.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/boost-random-1.53.0-28.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/boost-system-1.53.0-28.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/boost-thread-1.53.0-28.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/rdma-core-22.4-5.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/perl-5.16.3-297.el7.x86_64.rpm
+# 2. 启动 QEMU 时加入共享文件夹参数
+sudo qemu-system-x86_64 \
+-nographic \
+--enable-kvm \
+-cpu host -smp 2 \
+-m 1024M -object memory-backend-file,id=mem0,size=1024M,mem-path=/dev/hugepages,share=on -numa node,memdev=mem0 \
+-drive file=/var/tmp/guest_os_image.qcow2,if=none,id=disk \
+-drive file=/var/tmp/share.img,if=virtio \
+-device ide-hd,drive=disk,bootindex=0 \
+-chardev socket,id=spdk_vhost_scsi0,path=/var/tmp/vhost.0 \
+-device vhost-user-scsi-pci,id=scsi0,chardev=spdk_vhost_scsi0,num_queues=2
+# 3. 安装 fio
+mount -t ext4 /dev/vda /mnt/
+cd /mnt
+rpm -ivh *.rpm --nodeps --force
+```
 
-QEMU 客户端：（暂未使用）
+#### 4.0.6 通过 NBD 下发 IO
 
-1. [](https://cloud-images.ubuntu.com/releases/xenial/release/?_ga=2.243805056.422054759.1685169189-1073293439.1681701857) 到 `/var/tmp/guest_os_image.img` ，并修改密码
+为方便对多路径块设备的测试，也可以将其直接挂载到 NBD 磁盘，从而下发 IO：
 
-   ```shell
-   sudo virt-customize -a /var/tmp/ubuntu-16.04.img --root-password password:123456
-   ```
-
-2. 启动 QEMU
-
-   ```shell
-   sudo taskset -c 2,3 qemu-system-x86_64 \
-   --enable-kvm \
-   -cpu host -smp 2 \
-   -m 512M -object memory-backend-file,id=mem0,size=512M,mem-path=/dev/hugepages,share=on -numa node,memdev=mem0 \
-   -drive file=/var/tmp/ubuntu-16.04.img,if=none,id=disk \
-   -device ide-hd,drive=disk,bootindex=0 \
-   -chardev socket,id=char0,path=/var/tmp/vhost.sock \
-   -device  \
-   -nographic
-   ```
+```shell
+sudo modprobe nbd
+sudo ./scripts/rpc.py -s /var/tmp/vhost.sock nbd_start_disk ump-bdev-32c4e862-0bc8-4742-ae39-d3982ab4b28a /dev/nbd0
+# 注：ump-bdev-32c4e862-0bc8-4742-ae39-d3982ab4b28a 为通过 bdev_get_bdevs 查询到的设备名，其后缀是 uuid
+sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -filename=/dev/nbd0 -name="BS 4KB randrw test" -iodepth=16 -runtime=10
+```
 
 ### 4.1 劫持动态库展示
 

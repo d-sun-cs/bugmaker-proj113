@@ -268,7 +268,7 @@ struct ump_bdev_iopath *ump_find_iopath_least_average_rate(struct ump_bdev_chann
 
 void update_iopath(struct ump_bdev_iopath *iopath, struct spdk_bdev_io *bdev_io);
 void update_iopath_detail(struct io_queue_ele *time_ele, struct io_queue *q);
-int ump_io_count_fn(); // 测试各路径的io次数并重置时延
+int ump_io_count_reset_fn(); // 测试各路径的io次数并重置时延
 
 void ump_bdev_channel_clear_all_iopath(struct ump_bdev_channel *ump_channel);
 int ump_bdev_channel_create_cb(void *io_device, void *ctx_buf);

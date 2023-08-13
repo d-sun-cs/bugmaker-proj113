@@ -88,7 +88,7 @@ struct ump_bdev_iopath *ump_bdev_find_iopath(struct ump_bdev_channel *ump_channe
 #elif AVG_RATE
     iopath = ump_find_iopath_least_average_rate(ump_channel, bdev_io);
 #else
-    iopath = ump_find_iopath_round_robin(ump_channel);
+    iopath = ump_find_iopath_queue_length(ump_channel);
 #endif
     sump_printf("%s's IO channel is chosen\n", iopath->bdev->name);
     return iopath;
@@ -466,7 +466,7 @@ int ump_bdev_channel_create_cb(void *io_device, void *ctx_buf)
     ump_channel->max_id = 0;            // ljx
 
     // 创建poller用于统计
-    io_count_poller = spdk_poller_register(ump_io_count_fn, NULL, 300000);      // 轮询的时间单位是微秒
+    io_count_poller = spdk_poller_register(ump_io_count_reset_fn, NULL, 300000);      // 轮询的时间单位是微秒
 
     // 遍历mbdev的所有bdev
     TAILQ_FOREACH(list_bdev, &mbdev->spdk_bdev_list, tailq)
@@ -510,7 +510,7 @@ err:
     return -1;
 }
 
-int ump_io_count_fn()
+int ump_io_count_reset_fn()
 {
     for (int i = 0; i < 4; i++)
     {
@@ -519,7 +519,7 @@ int ump_io_count_fn()
 // #endif
     }
 
-    // 定时清理io时间，防止某些路径一直不被使用
+    // 定时重置路径状态，防止某些路径一直不被使用
     struct ump_bdev_iopath *iopath;
     struct ump_bdev_channel *ch;
     TAILQ_FOREACH(ch, &g_ump_bdev_channels, tailq)

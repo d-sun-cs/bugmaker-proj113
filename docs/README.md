@@ -188,6 +188,13 @@ h3 {
 
 ### 2.2 总体设计架构
 
+- SPDK 应用的介绍
+  - 存储协议应用
+  - Vhost应用
+- 块设备介绍
+  - bdev的概念
+  - bdev向应用中的添加
+
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图5所示，本项目以替换动态链接库的回调函数为基础，在数据面上实现**冗余路径聚合**，保证数据流通，进而可以在控制面上根据 IO 返回情况，动态调整数据面路径，实现**故障处理**与**负载均衡**。
 
 <div style="text-align: center">
@@ -214,15 +221,13 @@ h3 {
 
 #### 2.4.1 failover 设计
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;要完成故障切换（failover）的功能，需要在检测到 IO 失败后会将路径设置为不可用，并重新提交 IO 请求，然后使用 `ump_bdev_find_iopath` 函数，基于系统当前的负载均衡策略，。观察函数 `ump_bdev_submit_request` 可以发现，IO 请求函数会调用 `ump_bdev_find_iopath` 函数获取 IO 路径，而该函数只会从可用路径中挑选一条并返回。
-
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;综合以上两点可知，IO失败后，系统重新挑选一条可用路径，并重新提交IO请求，进而实现故障切换功能。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;设计故障切换（failover）的功能，就是要在检测到 IO 失败后会将路径设置为不可用，并重新提交 IO 请求。在这个过程中，需要使用 `ump_bdev_find_iopath` 函数**基于系统当前的负载均衡策略**获取 IO 路径。该函数只会从可用路径中挑选一条并返回，确保在故障切换过程中，只有已知为正常工作状态的路径才会被选中用来处理重新提交的 IO 请求。
 
 #### 2.4.2 failback 设计
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;设计故障恢复（failback）的功能，就是要让系统正确判断路径是否已经重连，从而恢复故障路径。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;设计故障恢复（failback）的功能，就是要让系统正确判断路径是否已经重连，从而恢复原本故障的路径。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们的解决思路是，轮询。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们的解决思路是，轮询发生故障的路径，给它们下 IO ，根据返回的结果判断路径是否已经恢复。利用 SPDK 中的轮询机制注册一个轮询函数，每隔一定时间（如1s）**下发 IO** ，根据返回结果判断路径是否重连。若路径已经重连，则将路径重置为可用，并终止 IO 轮询函数。否则，若路径没有重连，继续轮询下发 IO 。
 
 ### 2.5 负载均衡功能设计
 
@@ -232,12 +237,12 @@ h3 {
 
 <div style="display: grid; justify-content: center">
 
-|    算法     |                           算法逻辑                           |
-| :---------: | :----------------------------------------------------------: |
-| round robin |                按照设定的顺序选择路径下发 IO                 |
-|   random    |                   随机选择一个路径下发 IO                    |
-|   weight    | 在随机法的基础之上，为每条路径分配一个权重。权重越高，这条路径被选中的概率越大 |
-|    hash     | 对 IO 请求的状态信息进行哈希运算，再与路径列表大小进行取模运算，获得要进行 IO 下发的路径 |
+|    算法     |                           算法逻辑                           | 参考文献 |
+| :---------: | :----------------------------------------------------------: |:----------:|
+| round robin |                按照设定的顺序选择路径下发 IO                 | [[12]](#refer-anchor-12) |
+|   random    |                   随机选择一个路径下发 IO                    | [[13]](#refer-anchor-13) |
+|   weight    | 在随机法的基础之上，为每条路径分配一个权重。权重越高，这条路径被选中的概率越大 | [[14]](#refer-anchor-14) |
+|    hash     | 对 IO 请求的状态信息进行哈希运算，再与路径列表大小进行取模运算，获得要进行 IO 下发的路径 | [[15]](#refer-anchor-15) |
 
 </div>
 
@@ -329,10 +334,10 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们所有的操作几乎都在上图中的 **our work** 中进行，其中，我们截取了spdk中的spdk_bdev_register函数，增加了以下额外操作：
 
-- 路径聚合：声明了 ump_bdev 用于表示同一uuid的设备；
+- 路径聚合：声明了 ump_bdev 用于表示同一 uuid 的设备；
 - IO操作：重定义了 spdk_bdev_fn_table 结构体中的函数，即更新块设备（Block Device）操作的函数表；
 - 故障处理：在IO回调函数中，实现故障切换（failover）和故障恢复（failback）；
-- 负载均衡：实现多种负载均衡算法，如队列深度（queue_length）等。
+- 负载均衡：实现多种负载均衡算法，如轮询（round_robin）、队列深度（queue_length）等。
 
 主要实现框架如图10所示。
 
@@ -393,9 +398,8 @@ h3 {
 
 ### 3.4 注册模块
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;正如 `3.2 代码框架` 中所示，本项目首先会截取spdk中的spdk_bdev_register函数，进而实现对spdk中的各个bdev设备进行重新组织，并更改IO操作的函数表，进而实现路径聚合等一系列功能。下面对我们重新实现的spdk_bdev_register函数进行解析。
-
-#### 3.4.1 spdk_bdev_register 函数：
+#### 3.4.1 设备注册
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;正如 [3.2 代码框架](#_32-代码框架) 中所示，本项目首先会截取spdk中的spdk_bdev_register函数，进而实现对spdk中的各个bdev设备进行重新组织，并更改IO操作的函数表，进而实现路径聚合等一系列功能。下面对我们重新实现的spdk_bdev_register函数进行解析。
 
 - 主要功能：组织用户注册的设备，其中uuid相同的设备会被聚合在一起
 
@@ -455,7 +459,7 @@ h3 {
   }
   ```
 
-#### 3.4.2 其他辅助函数
+#### 3.4.2 辅助函数
 
 1. get_ump_bdev_by_uuid
 
@@ -627,7 +631,7 @@ h3 {
 
 ### 3.5 I/O 操作模块
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;spdk中的块设备后端的函数表（spdk_bdev结构体的fn_table成员）提供了一组允许与后端通信的API，其中主要的读/写API是通过submit_request来实现的。因此，为了截取I/O请求，以自己的逻辑实现路径下发，进而实现路径选择和I/O加速等功能。正如 `3.2 整体框架` 中的实现框架所示，我们实现了自己的函数表umplib_fn_table，并在设备构造时将其赋值给spdk_bdev结构体的fn_table成员。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;spdk中的块设备后端的函数表（spdk_bdev结构体的fn_table成员）提供了一组允许与后端通信的API，其中主要的读/写API是通过submit_request来实现的。因此，为了截取I/O请求，以自己的逻辑实现路径下发，进而实现路径选择和I/O加速等功能。正如 [3.2 代码框架](#_32-代码框架) 中的实现框架所示，我们实现了自己的函数表umplib_fn_table，并在设备构造时将其赋值给spdk_bdev结构体的fn_table成员。
 
 #### 3.4.1 函数表
 
@@ -655,7 +659,7 @@ h3 {
   - write_config_json：将特定bdev的RPC配置输出到JSON流（可选）
   - get_spin_time：获取每个I/O通道的spin时间（以微秒为单位，可选）
 
-#### 3.5.2 ump_bdev_io_completion_ctx 结构体
+#### 3.5.2 参数传递
 
 为了实现I/O的异步操作，减少等待时间，我们需要在I/O请求完成时，调用回调函数进行下一步处理，在这个过程中有一些变量需要进行保存传递。为此我们声明了ump_bdev_io_completion_ctx结构体，用于封装上下文，保存必要信息，并将其作为参数传递给回调函数。该结构体各参数如下：
 
@@ -664,9 +668,9 @@ h3 {
 - real_caller_ctx：指针类型，指向真正的回调函数参数
 - real_completion_cb：真正的块设备I/O完成后的回调函数
 
-#### 3.5.3 ump_bdev_submit_request 函数
+#### 3.5.3 IO请求
 
-在函数表各函数中，对我们最重要的是submit_request，即我们实现的ump_bdev_submit_request函数
+在函数表各函数中，对我们最重要的是IO请求提交接口submit_request，即我们实现的ump_bdev_submit_request函数
 
 - 函数功能：处理I/O请求
 
@@ -727,13 +731,13 @@ h3 {
 
 ### 3.6 故障处理
 
-#### 3.6.1 ump_bdev_io_completion_cb 函数
+#### 3.6.1 回调函数
 
-&nbsp;&nbsp;&nbsp;&nbsp;正如 `3.5.3 ump_bdev_submit_request函数` 中所示，我们将IO请求完成的回调函数定义为ump_bdev_io_completion_cb，为实现故障处理，我们需要在回调函数中根据返回状态，判断IO是否成功完成，若IO失败，需进一步实现故障切换，并注册一个poller来实现故障恢复。下面详细介绍`ump_bdev_io_completion_cb`函数。
+&nbsp;&nbsp;&nbsp;&nbsp;正如 [3.5.3 IO请求](#_353-io请求) 中所示，我们将 IO 请求完成的回调函数定义为 `ump_bdev_io_completion_cb` ，为实现故障处理，我们需要在回调函数中根据返回状态，判断 IO 是否成功完成，若 IO 失败，需进一步实现故障切换，并注册一个 poller 来实现故障恢复。下面详细介绍`ump_bdev_io_completion_cb`函数。
 
 - 函数功能：I/O请求完成的回调函数，进行路径状态的更新。I/O请求成功时，执行真正的回调函数；失败时进行故障处理，如故障切换等等。
 
-- 输入参数：一个spdk_bdev_io结构体指针bdev_io、指示请求是否成功的布尔值success、回调函数参数cb_arg（`3.5.2 ump_bdev_io_completion_ctx结构体`）
+- 输入参数：一个spdk_bdev_io结构体指针bdev_io、指示请求是否成功的布尔值success、回调函数参数cb_arg（[3.5.2 参数传递](#_352-参数传递)）
 
 - 返回值：无
 
@@ -854,6 +858,234 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
 ### 3.7 负载均衡
 
+由[3.5.3 IO请求](#_353-io请求)可知，IO请求函数会调用**ump_bdev_find_iopath**函数获取I/O路径。我们在该函数聚合多种路径选择算法，可根据用户选择指定特定算法。下面进一步解析**ump_bdev_find_iopath**函数。
+
+- 函数功能：根据用户指定的负载均衡算法，从ump_channel中寻找一条I/O路径
+
+- 输入参数：ump_bdev_channel结构体指针ump_channel、spdk_bdev_io结构体指针bdev_io(封装了本次I/O的相关信息)
+
+- 返回值：ump_channel中无路径则返回NULL，否则返回找到的路径，即ump_bdev_iopath结构体指针
+
+- 代码：
+
+  ```c
+  struct ump_bdev_iopath *ump_bdev_find_iopath(struct ump_bdev_channel *ump_channel, struct spdk_bdev_io *bdev_io)
+  {
+      if (TAILQ_EMPTY(&ump_channel->iopath_list))
+      {
+          sump_printf("TAILQ_EMPTY\n");
+          return NULL;
+      }
+  
+      struct ump_bdev_iopath *iopath;
+  #ifdef TIME
+      iopath = ump_find_iopath_service_time(ump_channel, bdev_io);
+  #elif ROBIN
+      iopath = ump_find_iopath_round_robin(ump_channel);
+  #elif QUEUE
+      iopath = ump_find_iopath_queue_length(ump_channel);
+  #elif RANDOM
+      iopath = ump_find_iopath_random(ump_channel);
+  #elif WEIGHT
+      iopath = ump_find_iopath_random_weight_static(ump_channel);
+  #elif HASH
+      iopath = ump_find_iopath_hash(ump_channel, bdev_io);
+  #elif RATE
+      iopath = ump_find_iopath_rate(ump_channel, bdev_io);
+  #elif AVG_RATE
+      iopath = ump_find_iopath_least_average_rate(ump_channel, bdev_io);
+  #else
+      iopath = ump_find_iopath_round_robin(ump_channel);
+  #endif
+      sump_printf("%s's IO channel is chosen\n", iopath->bdev->name);
+      return iopath;
+  }
+  ```
+
+#### 3.7.1 静态负载均衡
+
+##### （1）round_robin
+
+- 实现函数：ump_find_iopath_round_robin
+
+- 主要思路：按照设定的顺序选择路径下发IO
+
+- 关键代码：
+
+  ```c
+  int idx = 0;
+  static int turn = 0;									// turn 表示轮询到的路径id
+  TAILQ_FOREACH(iopath, &ump_channel->iopath_list, tailq)
+  {
+      if (iopath->available && idx == turn)
+      {
+      	turn++;
+      	return iopath;
+      }
+      else
+      {
+      	idx++;
+      }
+  }
+  ```
+
+##### （2）random
+
+- 实现函数：ump_find_iopath_random
+
+- 主要思路：随机选择一个路径下发 IO
+
+- 关键代码：
+
+  ```c
+  gettimeofday( &start, NULL );
+  srand((unsigned)(1000000*start.tv_sec + start.tv_usec));    // 精确到毫秒的随机种子
+  turn = rand() % ump_channel->max_id;						// turn 表示要选择路径的id
+  TAILQ_FOREACH(iopath, &ump_channel->iopath_list, tailq)
+  {
+      if (iopath->id == turn)
+      {
+          if (iopath->available)
+              return iopath;
+      }
+  }
+  ```
+
+##### （3）weight
+
+- 实现函数：ump_find_iopath_random_weight_static
+
+- 主要思路：在随机法的基础之上，为每条路径分配一个权重。权重越高，这条路径被选中的概率越大
+
+- 关键代码：
+
+  ```c
+  for (i = 0 ;; p++, i++)				// p 为权重累积和数组，factor2为得到的随机数
+  {
+      if(factor2 < *p)
+      {
+          chose_id = i;
+          break;
+      }
+  }
+  TAILQ_FOREACH(iopath, &ump_channel->iopath_list, tailq)
+  {
+      if (iopath->available && chose_id == iopath->id)
+          return iopath;
+  }
+  ```
+
+##### （4）hash
+
+- 实现函数：ump_find_iopath_hash
+
+- 主要思路：对 IO 请求的状态信息进行哈希运算，再与路径列表大小进行取模运算，获得要进行 IO 下发的路径
+
+- 关键代码：
+
+  ```c
+  // hash
+  unsigned int chose_id = (bdev_io->u.bdev.offset_blocks / bdev_io->u.bdev.num_blocks) % \
+      ump_channel->max_id;
+  TAILQ_FOREACH(iopath, &ump_channel->iopath_list, tailq)
+  {
+      if (iopath->available && chose_id == iopath->id)
+          return iopath;
+  }
+  ```
+
+#### 3.7.2 动态负载均衡
+
+正如[2.5.2 动态负载均衡设计](#_252-动态负载均衡设计)所示，动态负载均衡的各算法主要分为3个模块实现，下面详细介绍一下不同负载均衡算法在各模块的实现。
+
+##### （1）路径选择模块
+
+- service_time算法
+
+  - 实现函数：ump_find_iopath_service_time
+
+  - 关键思路：根据读写类型，选择平均IO时延最小的路径并返回
+
+  - 主要流程：
+
+    ![service_time流程](./assets/service_time.png)
+
+- average_rate算法
+
+  - 实现函数：ump_find_iopath_least_average_rate
+  - 关键思路：根据读写类型，选择平均IO速度最大的路径并返回
+  - 主要流程与service_time算法类似
+
+- queue_length算法
+
+  - 实现函数：ump_find_iopath_queue_length
+  - 主要流程：遍历所有路径，找出未完成任务数最少的路径并返回
+
+##### （2）更新模块
+
+​    当IO完成时，我们首先将未完成IO数减1。其次，我们可以得到IO完成时间和IO大小，我们将二者封装成一个结构体（`io_queue_ele`），并将其保存到一个队列（`io_queue`）中。队列保存了过去一段时间各个IO的完成情况，据此我们可以计算过去一段时间的平均时延和平均速度并实时更新，进而帮助我们进行路径选择。
+
+- 关键数据结构：
+
+  - io_queue_ele:
+    - 主要功能：保存一次IO的完成信息
+    - 主要字段：
+      - io_time：IO完成时间；
+      - io_size：IO大小；
+  - io_queue:
+    - 主要功能：保存一系列IO信息，队列元素为io_queue_ele结构体
+    - 主要字段：
+      - len：队列长度
+      - io_time_all：队列中各IO的总完成时间
+      - io_time_avg：队列中各IO的平均完成时间
+      - io_size_all：队列中各IO的总IO大小
+      - io_rate_avg：队列中各IO的平均速度
+
+- 实现函数：update_iopath、update_iopath_detail
+
+- 关键思路：
+
+  - 在IO完成时，更新最近20次IO的时延和读写大小等信息；
+  - 重新计算平均时延及平均速度并更新
+
+- 主要流程：
+
+  ![service_time流程](./assets/load_balancing_update.png)
+
+##### （3）重置模块
+
+为了防止某些路径一直不被使用，我们基于SPDK的轮询机制，注册了一个poller，用于实现各路径状态重置。
+
+- 实现函数：ump_io_count_reset_fn
+
+- 各算法所需操作：
+
+  - service_time算法：定期将所有路径的平均IO时延置为0
+
+  - average_rate算法：定期将所有路径的平均IO速度置为最大
+
+  - queue_length算法：无需重置
+
+- 代码：
+
+  ```c
+  TAILQ_FOREACH(ch, &g_ump_bdev_channels, tailq)
+  {
+  	TAILQ_FOREACH(iopath, &ch->iopath_list, tailq)
+  	{
+          // 重置路径状态
+  		ump_io_queue_init(&iopath->io_read_queue);	
+  		ump_io_queue_init(&iopath->io_write_queue);
+  	}
+  }
+  ```
+
+  
+
+
+
+
+
 ## 4 成果展示
 
 [环境搭建](#_40-环境搭建)部分是为了最终展示做准备，展示部分的大纲为：
@@ -865,7 +1097,7 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
 ### 4.0 环境搭建
 
-#### 4.0.0 安装 SPDK
+#### 4.0.0 安装 SPDK 和本项目模块
 
 下载 SPDK ，将其编译成**动态链接库**，启用 iSCSI 功能，并将 NVMe 磁盘挂载到 SPDK **用户态驱动**下：
 
@@ -875,6 +1107,14 @@ sudo scripts/pkgdep.sh --all
 sudo ./configure --with-shared
 sudo make
 sudo scripts/setup.sh
+```
+
+拉取本项目模块到 SPDK 项目的 module 目录下，并将其重命名为 sump：
+
+```shell
+cd module
+git clone https://gitlab.eduxiji.net/202318123111333/project1466467-176092.git
+mv project1466467-176092 sump
 ```
 
 #### 4.0.1 启动 NVMe over TCP 存储端
@@ -905,6 +1145,15 @@ sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_remove_listener nqn.2
 sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_remove_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a 127.0.0.1 -f ipv4 -s 4423
 ```
 
+上述部分也可以通过运行本项目提供的脚本文件直接完成：
+
+```shell
+cd module/sump/scripts
+sudo ./target.sh
+```
+
+注：每次运行时，只能选择一种存储端启动
+
 #### 4.0.2 启动 SPDK iSCSI Target 存储端
 
 开启基于 iSCSI 存储网络协议的**存储端**：
@@ -921,87 +1170,152 @@ sudo ./scripts/rpc.py -s /var/tmp/iscsi.sock bdev_nvme_attach_controller -b NVMe
 sudo ./scripts/rpc.py -s /var/tmp/iscsi.sock iscsi_create_target_node disk1 "Data Disk1" "NVMe0n1:0" 2:1 1024 -d
 ```
 
+上述部分也可以通过运行本项目提供的脚本文件直接完成：
 
-主机端：
+```shell
+cd module/sump/scripts
+sudo ./target.sh -s iscsi
+```
 
-1. 启动 vhost
+注：每次运行时，只能选择一种存储端启动
 
-   ```shell
-   cd module/sump
-   sudo make debug
-   sudo make run
-   ```
-2. 连接存储端
+#### 4.0.3 启动 SPDK vhost Target 主机端
 
-   ```shell
-   sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b Nvme0 -t tcp -a 10.250.166.41 -f ipv4 -s 4420 -n "nqn.2016-06.io.spdk:cnode1"
+启动基于 Vhost-user 协议的 Virtualized IO 主机端（相关于 QEMU 虚拟机的存储后端）：
 
-   sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b Nvme1 -t tcp -a 127.0.0.1 -f ipv4 -s 4421 -n "nqn.2016-06.io.spdk:cnode1"
+```shell
+# 启动没有多路径功能的 SPDK 原生 Vhost Target
+# sudo build/bin/vhost -m 0x2 -r /var/tmp/vhost.sock 
+# 启动具有多路径功能的 Vhost Target（默认使用队列深度负载均衡算法）
+cd module/sump
+sudo make
+sudo make run
+```
 
-   sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b Nvme2 -t tcp -a 127.0.0.1 -f ipv4 -s 4422 -n "nqn.2016-06.io.spdk:cnode1"
+连接 SPDK NVMe over TCP 存储端：
 
-   sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b Nvme3 -t tcp -a 127.0.0.1 -f ipv4 -s 4423 -n "nqn.2016-06.io.spdk:cnode1"
-   ```
-3. 查询远程 bdev
+```shell
+sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b Nvme0 -t tcp -a 127.0.0.1 -f ipv4 -s 4420 -n "nqn.2016-06.io.spdk:cnode1"
+sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b Nvme1 -t tcp -a 127.0.0.1 -f ipv4 -s 4421 -n "nqn.2016-06.io.spdk:cnode1"
+sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b Nvme2 -t tcp -a 127.0.0.1 -f ipv4 -s 4422 -n "nqn.2016-06.io.spdk:cnode1"
+sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b Nvme3 -t tcp -a 127.0.0.1 -f ipv4 -s 4423 -n "nqn.2016-06.io.spdk:cnode1"
+```
 
-   ```shell
-   sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_get_bdevs
-   ```
+连接 SPDK iSCSI 存储端：
 
-4. 移除存储端连接
+```shell
+sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_iscsi_create -b iSCSI0 -i iqn.2016-06.io.spdk:init0 --url iscsi://127.0.0.1:4420/iqn.2016-06.io.spdk:disk1/0
+sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_iscsi_create -b iSCSI1 -i iqn.2016-06.io.spdk:init1 --url iscsi://127.0.0.1:4421/iqn.2016-06.io.spdk:disk1/0
+sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_iscsi_create -b iSCSI2 -i iqn.2016-06.io.spdk:init2 --url iscsi://127.0.0.1:4422/iqn.2016-06.io.spdk:disk1/0
+sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_iscsi_create -b iSCSI3 -i iqn.2016-06.io.spdk:init3 --url iscsi://127.0.0.1:4423/iqn.2016-06.io.spdk:disk1/0
+```
 
-   ```shell
-   sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_detach_controller Nvme0
+查询远程 SPDK 多路径块设备
 
-   sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_detach_controller Nvme1
+```shell
+sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_get_bdevs
+```
 
-   sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_detach_controller Nvme2
+上述部分也可以通过运行本项目提供的脚本文件直接完成：
 
-   sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_detach_controller Nvme3
-   ```
+```shell
+cd module/sump/scripts
+# 连接 SPDK NVMe over TCP 存储端
+sudo ./vhost.sh -q qemu
+# 连接 SPDK iSCSI 存储端
+sudo ./vhost.sh -q qemu -s iscsi
+```
 
-IO 下发端：
+注：每次运行时，只能选择一种存储端链接
 
-1. 将 bdev 挂载到 nbd
+#### 4.0.4 通过 QEMU 虚拟机下发 IO
 
-   ```shell
-   sudo modprobe nbd
-   sudo ./scripts/rpc.py -s /var/tmp/vhost.sock nbd_start_disk ump-bdev-00000000-0000-0000-0000-000000000000 /dev/nbd0
-   ```
+> 需要先通过[下载链接]()将 QEMU 镜像下载至 /var/tmp/guest_os_image.img
 
-2. 对 `/mnt/nbd0` 进行 IO 操作
+将多路径块设备作为存储后端，启动 QEMU 虚拟机，并使用 fio 工具下发 IO：
 
-   ```shell
-   sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -filename=/dev/nbd0 -name="BS 4KB randrw test" -iodepth=16 -runtime=10
-   ```
+```shell
+# 1. 将多路径块设备加入到 Vhost-SCSI 后端存储设备中
+sudo ./scripts/rpc.py -s /var/tmp/vhost.sock vhost_create_scsi_controller --cpumask 0x2 vhost.0
+sudo ./scripts/rpc.py -s /var/tmp/vhost.sock vhost_scsi_controller_add_target vhost.0 0 ump-bdev-32c4e862-0bc8-4742-ae39-d3982ab4b28a
+# 注：ump-bdev-32c4e862-0bc8-4742-ae39-d3982ab4b28a 为通过 bdev_get_bdevs 查询到的设备名，其后缀是 uuid
+# 2. 将多路径设备作为存储后端，启动 QEMU
+sudo qemu-system-x86_64 \
+-nographic \
+--enable-kvm \
+-cpu host -smp 2 \
+-m 1024M -object memory-backend-file,id=mem0,size=1024M,mem-path=/dev/hugepages,share=on -numa node,memdev=mem0 \
+-drive file=/var/tmp/guest_os_image.qcow2,if=none,id=disk \
+-device ide-hd,drive=disk,bootindex=0 \
+-chardev socket,id=spdk_vhost_scsi0,path=/var/tmp/vhost.0 \
+-device vhost-user-scsi-pci,id=scsi0,chardev=spdk_vhost_scsi0,num_queues=2 
+# 3. 在 QEMU 虚拟机中对多路径设备下发 IO
+sudo fio -filename=/dev/sda \
+-ioengine=libaio \
+-bs=1k \
+-direct=1 \
+-rw=randrw \
+-name="BS 1KB randrw test" \
+-iodepth=16 \
+-runtime=10 \
+-write_bw_log=rw \
+-write_lat_log=rw \
+-write_iops_log=rw
+```
 
-4. 使用完后，解除挂载
+如果需要在 QEMU 虚拟机中安装 fio 软件，可以参考如下步骤：
 
-   ```
-   sudo ./scripts/rpc.py -s /var/tmp/vhost.sock nbd_stop_disk /dev/nbd0
-   ```
+```shell
+# 1. 将 fio 软件所需库下载到 QEMU 共享文件夹
+dd if=/dev/zero of=/var/tmp/share.img bs=1MB count=64
+mkfs.ext4 /var/tmp/share.img
+mkdir /tmp/share
+sudo mount -o loop /var/tmp/share.img /tmp/share
+cd /tmp/share
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/fio-3.7-2.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/libaio-0.3.109-13.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/libibverbs-22.4-5.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/libpmem-1.5.1-2.1.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/libpmemblk-1.5.1-2.1.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/librados2-10.2.5-4.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/librbd1-10.2.5-4.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/librdmacm-22.4-5.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/libnl3-3.2.28-4.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/daxctl-libs-65-5.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/ndctl-libs-65-5.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/boost-iostreams-1.53.0-28.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/boost-random-1.53.0-28.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/boost-system-1.53.0-28.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/boost-thread-1.53.0-28.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/rdma-core-22.4-5.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/perl-5.16.3-297.el7.x86_64.rpm
+# 2. 启动 QEMU 时加入共享文件夹参数
+sudo qemu-system-x86_64 \
+-nographic \
+--enable-kvm \
+-cpu host -smp 2 \
+-m 1024M -object memory-backend-file,id=mem0,size=1024M,mem-path=/dev/hugepages,share=on -numa node,memdev=mem0 \
+-drive file=/var/tmp/guest_os_image.qcow2,if=none,id=disk \
+-drive file=/var/tmp/share.img,if=virtio \
+-device ide-hd,drive=disk,bootindex=0 \
+-chardev socket,id=spdk_vhost_scsi0,path=/var/tmp/vhost.0 \
+-device vhost-user-scsi-pci,id=scsi0,chardev=spdk_vhost_scsi0,num_queues=2
+# 3. 安装 fio
+mount -t ext4 /dev/vda /mnt/
+cd /mnt
+rpm -ivh *.rpm --nodeps --force
+```
 
-QEMU 客户端：（暂未使用）
+#### 4.0.6 通过 NBD 下发 IO
 
-1. [](https://cloud-images.ubuntu.com/releases/xenial/release/?_ga=2.243805056.422054759.1685169189-1073293439.1681701857) 到 `/var/tmp/guest_os_image.img` ，并修改密码
+为方便对多路径块设备的测试，也可以将其直接挂载到 NBD 磁盘，从而下发 IO：
 
-   ```shell
-   sudo virt-customize -a /var/tmp/ubuntu-16.04.img --root-password password:123456
-   ```
-
-2. 启动 QEMU
-
-   ```shell
-   sudo taskset -c 2,3 qemu-system-x86_64 \
-   --enable-kvm \
-   -cpu host -smp 2 \
-   -m 512M -object memory-backend-file,id=mem0,size=512M,mem-path=/dev/hugepages,share=on -numa node,memdev=mem0 \
-   -drive file=/var/tmp/ubuntu-16.04.img,if=none,id=disk \
-   -device ide-hd,drive=disk,bootindex=0 \
-   -chardev socket,id=char0,path=/var/tmp/vhost.sock \
-   -device  \
-   -nographic
-   ```
+```shell
+sudo modprobe nbd
+sudo ./scripts/rpc.py -s /var/tmp/vhost.sock nbd_start_disk ump-bdev-32c4e862-0bc8-4742-ae39-d3982ab4b28a /dev/nbd0
+# 注：ump-bdev-32c4e862-0bc8-4742-ae39-d3982ab4b28a 为通过 bdev_get_bdevs 查询到的设备名，其后缀是 uuid
+sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -filename=/dev/nbd0 -name="BS 4KB randrw test" -iodepth=16 -runtime=10
+```
 
 ### 4.1 劫持动态库展示
 
@@ -1157,3 +1471,19 @@ QEMU 客户端：（暂未使用）
 <div id="refer-anchor-11"></div>
 
 [11] Park Y, Lee C G, Kim K, et al. Enabling a Network Key-Value Store with a Key-Value Storage Interface Using the SPDK[J].
+
+<div id="refer-anchor-12"></div>
+
+[12] Rasmussen R V, Trick M A. Round robin scheduling–a survey[J]. European Journal of Operational Research, 2008, 188(3): 617-636.
+
+<div id="refer-anchor-13"></div>
+
+[13] Mitzenmacher M. On the analysis of randomized load balancing schemes[C]//Proceedings of the ninth annual ACM symposium on Parallel algorithms and architectures. 1997: 292-301.
+
+<div id="refer-anchor-14"></div>
+
+[14] TENG S, LIAO J, ZHU X. Dynamic weighted random load balancing algorithm for SIP application server[J]. The Journal of China Universities of Posts and Telecommunications, 2009, 16(4): 67-70.
+
+<div id="refer-anchor-15"></div>
+
+[15] Zhiruo Cao, Zheng Wang and E. Zegura, "Performance of hashing-based schemes for Internet load balancing," Proceedings IEEE INFOCOM 2000. Conference on Computer Communications. Nineteenth Annual Joint Conference of the IEEE Computer and Communications Societies (Cat. No.00CH37064), Tel Aviv, Israel, 2000, pp. 332-341 vol.1, doi: 10.1109/INFCOM.2000.832203.

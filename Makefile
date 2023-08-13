@@ -37,6 +37,7 @@ avg_rate: ${SRC}
 	
 
 run:
+	cd ./nvme; sudo make; sudo make install; cd ../; cd ./nvmf; sudo make; sudo make install; cd ../; cd ./iscsi; sudo make; sudo make install; cd ../
 	@LD_PRELOAD=/usr/lib64/ump.so ../../build/bin/vhost -m 0x2 -r /var/tmp/vhost.sock 
 
 push:

@@ -21,6 +21,7 @@ do
                 echo "-a                The address of the storage target."
                 echo "-h                Print this help message."
                 echo "-p                The number of paths." 
+                echo "-s                Storage Protocol. (nvmf or iscsi)"
                 ;;
              p)
                 path_num=$OPTARG
