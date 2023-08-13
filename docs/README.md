@@ -138,13 +138,25 @@ h3 {
 
 #### 1.2.3 存储网络协议
 
-- iSCSI 
-  - Target
-  - Portal
-  - Initiator
-- NVMe-oF
-  - Subsystem
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;存储网络协议是用于在计算机系统之间传输数据并管理存储资源的一组规则和标准。它们允许计算机系统通过网络连接访问和管理远程存储设备（如硬盘、固态驱动器等），从而实现数据存储、读写、备份、共享。在存储网络协议中，有多种重要的协议类型，其中两种最主要的协议是分别 iSCSI 协议和 NVMe-oF 协议。
 
+1. iSCSI 协议
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;iSCSI（Internet Small Computer System Interface）是一种用于在IP网络上传输SCSI命令的存储网络协议。它允许计算机通过标准的IP网络连接到远程存储设备，将存储设备虚拟化为本地磁盘，从而实现存储资源的共享和访问。
+
+- Initiator（发起者）：Initiator 是客户端计算机，负责发起 iSCSI 连接和发送 SCSI 命令。通过 iSCSI Initiator 软件，计算机可以识别远程存储设备并将其挂载为本地磁盘。
+
+- Target（目标设备）：Target 是存储设备或存储服务器，它响应 Initiator 发送的 iSCSI 连接请求，并提供存储资源。Initiator可以访问 Target 上的存储资源，如磁盘分区或卷。
+
+- Portal（端口）：Portal 是用于建立 iSCSI 连接的网络地址。一个 Portal 可以包含 IP 地址和端口号。Initiator 通过连接到 Target 的 Portal 来建立通信通道，然后进行 SCSI 命令的传输。
+
+2. NVMe-oF 协议
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;NVMe-oF（Non-Volatile Memory Express over Fabrics）是一种用于在存储网络上传输 NVMe 命令的协议，它的设计旨在提高闪存存储设备的性能和可伸缩性。NVMe-oF 允许多个主机通过网络连接到 NVMe 存储设备，实现高速、低延迟的存储访问。
+
+- Subsystem（子系统）：NVMe-oF Subsystem 是提供 NVMe 存储资源的实体，它可以是一个独立的存储设备，如一块 NVMe SSD，也可以是一个存储阵列。Subsystem 包含一组 NVMe 命名空间（Namespace），每个命名空间都代表一个逻辑的存储区域。通过 NVMe-oF，主机可以访问这些命名空间，执行读取和写入操作。
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;总之，存储网络协议如 iSCSI 协议和 NVMe-oF 协议在计算机系统之间提供了高效的存储资源共享和访问方式，从而支持数据中心和企业环境中的存储需求。它们允许计算机系统通过网络连接访问和管理远程存储设备，提高了存储资源的利用率和灵活性。
 
 #### 1.2.4 虚拟化协议
 
@@ -241,9 +253,7 @@ h3 {
 
 #### 2.4.2 failback 设计
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;设计故障恢复（failback）的功能，就是要让系统正确判断路径是否已经重连，从而恢复原本故障的路径。
-
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们的解决思路是，轮询发生故障的路径，给它们下 IO ，根据返回的结果判断路径是否已经恢复。利用 SPDK 中的轮询机制注册一个轮询函数，每隔一定时间（如1s）**下发 IO** ，根据返回结果判断路径是否重连。若路径已经重连，则将路径重置为可用，并终止 IO 轮询函数。否则，若路径没有重连，继续轮询下发 IO 。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;设计故障恢复（failback）的功能，就是要让系统正确判断路径是否已经重连，从而恢复原本故障的路径。我们的解决思路是，轮询发生故障的路径，给它们下 IO ，根据返回的结果判断路径是否已经恢复。利用 SPDK 中的轮询机制注册一个轮询函数，每隔一定时间（如1s）**下发 IO** ，根据返回结果判断路径是否重连。若路径已经重连，则将路径重置为可用，并终止 IO 轮询函数。否则，若路径没有重连，继续轮询下发 IO 。
 
 ### 2.5 负载均衡功能设计
 
