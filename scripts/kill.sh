@@ -5,6 +5,6 @@ kill_all()
     for id in $ID 
     do  
     kill -9 $id  
-    echo "killed $id"  
+    # echo "killed $id"  
     done
 }

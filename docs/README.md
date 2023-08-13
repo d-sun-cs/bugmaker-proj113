@@ -188,7 +188,7 @@ h3 {
 
 ### 2.3 路径聚合、冗余屏蔽功能设计
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在块设备存储网络中，一个“块设备”即是一条“ IO 路径”，因此进行路径的选择、聚合与屏蔽，实质上就是在对块设备。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在块设备存储网络中，一个“块设备”即是一条“ IO 路径”，因此进行路径的选择、聚合与屏蔽，实质上就是在对块设备进行选择、聚合与屏蔽。我们在成功劫持注册函数后，只向上注册多条冗余路径中的一条，即只注册多个冗余块设备中的一个，这样就完成了**冗余屏蔽**。我们通过替换回调函数，在
 
 ### 2.4 故障处理功能设计
 
@@ -309,8 +309,10 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们所有的操作几乎都在上图中的 **our work** 中进行，其中，我们截取了spdk中的spdk_bdev_register函数，增加了以下额外操作：
 
-- 声明了 ump_bdev 用于表示同一uuid的设备，以实现路径聚合；
-- 重定义了 spdk_bdev_fn_table 结构体中的函数，即更新块设备（Block Device）操作的函数表，方便截取spdk的io请求，以我们自己的方式实现路径下发及回调函数，进而实现路径选择、I/O加速等功能；
+- 路径聚合：声明了 ump_bdev 用于表示同一uuid的设备；
+- IO操作：重定义了 spdk_bdev_fn_table 结构体中的函数，即更新块设备（Block Device）操作的函数表；
+- 故障处理：在IO回调函数中，实现故障切换（failover）和故障恢复（failback）；
+- 负载均衡：实现多种负载均衡算法，如队列深度（queue_length）等。
 
 主要实现框架如图10所示。
 
@@ -362,6 +364,8 @@ h3 {
     - io_channel：原本的spdk_io_channel结构体，表示用于访问I/O设备的线程通道；
     - bdev：原本的spdk_bdev结构体指针；
     - tailq：TAILQ成员，用于实现尾队列；
+    - available：标志路径是否可用；
+    - io_incomplete：未完成任务数（用于实现负载均衡）
 - ump_bdev_channel:
   - 主要功能：用于组织一个ump_bdev设备的路径
   - 主要字段：
@@ -369,7 +373,7 @@ h3 {
 
 ### 3.4 注册模块
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;正如 `3.2 整体框架` 中所示，本项目首先会截取spdk中的spdk_bdev_register函数，进而实现对spdk中的各个bdev设备进行重新组织，并更改IO操作的函数表，进而实现路径聚合等一系列功能。下面对我们重新实现的spdk_bdev_register函数进行解析。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;正如 `3.2 代码框架` 中所示，本项目首先会截取spdk中的spdk_bdev_register函数，进而实现对spdk中的各个bdev设备进行重新组织，并更改IO操作的函数表，进而实现路径聚合等一系列功能。下面对我们重新实现的spdk_bdev_register函数进行解析。
 
 #### 3.4.1 spdk_bdev_register函数：
 
@@ -701,59 +705,137 @@ h3 {
   }
   ```
 
+### 3.6 故障处理
+
+#### 3.6.1 ump_bdev_io_completion_cb函数
+
+&nbsp;&nbsp;&nbsp;&nbsp;正如 `3.5.3 ump_bdev_submit_request函数` 中所示，我们将IO请求完成的回调函数定义为ump_bdev_io_completion_cb，为实现故障处理，我们需要在回调函数中根据返回状态，判断IO是否成功完成，若IO失败，需进一步实现故障切换，并注册一个poller来实现故障恢复。下面详细介绍ump_bdev_io_completion_cb函数。
+
+- 函数功能：I/O请求完成的回调函数，进行路径状态的更新。I/O请求成功时，执行真正的回调函数；失败时进行故障处理，如故障切换等等。
+
+- 输入参数：一个spdk_bdev_io结构体指针bdev_io、指示请求是否成功的布尔值success、回调函数参数cb_arg（`3.5.2 ump_bdev_io_completion_ctx结构体`）
+
+- 返回值：无
+
+- 主要流程：
+
+  ![IO回调函数流程](./assets/io_complete_cb.png)
+
+- 代码：
+
+  ```C
+  void ump_bdev_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, void *cb_arg)
+  {
+      struct ump_bdev_io_completion_ctx *completion_ctx = cb_arg;
+      struct ump_bdev_iopath *iopath = completion_ctx->iopath;
   
+      if (success)
+      {
+  #ifdef TIME
+          update_io_time(iopath, bdev_io);                                            // 负载均衡算法：server-time
+  #elif QUEUE
+          iopath->io_incomplete--;                                                    // 负载均衡算法：queue-length
+  #endif
+          // 调用上层回调函数
+          completion_ctx->real_completion_cb(bdev_io, success, completion_ctx->real_caller_ctx);
+          free(completion_ctx);
+      }
+      else
+      {
+          /* 失败io处理 */
+          sump_printf("io complete failed.\n");
+          struct spdk_io_channel *ch = completion_ctx->ch;
+          struct ump_bdev_iopath *iopath = completion_ctx->iopath;
+          struct ump_bdev_channel *ump_channel = spdk_io_channel_get_ctx(ch);
+          // 将路径置为不可用
+          iopath->available = false;
+          // 例询以实现故障恢复
+          ump_failback(iopath, bdev_io);
+  
+          // 重新请求
+          bdev_io->internal.cb = completion_ctx->real_completion_cb;
+          bdev_io->internal.caller_ctx = completion_ctx->real_caller_ctx;
+          bdev_io->internal.submit_tsc = spdk_get_ticks();            // 重置初始时间戳
+          free(completion_ctx);
+          ump_bdev_submit_request(ch, bdev_io);
+      }
+  }
+  ```
 
-**辅助函数：**
+#### 3.6.2 故障切换与故障恢复
 
-1. ump_bdev_io_completion_cb函数
+##### （1）故障切换
 
-   - 函数功能：I/O请求完成的回调函数。I/O请求成功时，执行真正的回调函数；失败时进行故障处理，如故障切换等等。
-   - 输入参数：一个spdk_bdev_io结构体指针bdev_io、指示请求是否成功的布尔值success、回调函数参数cb_arg
-   - 返回值：无
+- 从 `3.6.1 ump_bdev_io_completion_cb函数 `可知，IO失败后会将路径置为不可用，并重新提交IO请求；
+- 从 `3.5.3 ump_bdev_submit_request函数 `可知，IO请求函数会调用**ump_bdev_find_iopath**函数获取I/O路径，而该函数只会从可用路径中挑选一条并返回（详见`3.7 负载均衡`）。
 
-2. ump_bdev_find_iopath函数
+综合以上两点可知，IO失败后，系统重新挑选一条可用路径，并重新提交IO请求，进而实现故障切换功能。
 
-   - 函数功能：从ump_channel中寻找一条I/O路径（支持负载均衡）
+##### （2）故障恢复
 
-   - 输入参数：ump_bdev_channel结构体指针ump_channel
+​    从 `3.6.1 ump_bdev_io_completion_cb函数 `可知，IO失败后系统会利用SPDK中的轮询机制注册一个poller函数，每隔一定时间（如1s）下发IO，根据结果判断路径是否已经恢复。该功能的实现函数为ump_failback，对应的poller函数为ump_failback_io_fn，下发IO的结果回调函数为ump_failback_io_completion_cb，具体流程如图[]所示。
 
-   - 返回值：若找到路径，则返回ump_bdev_iopath结构体指针，否则返回空指针
+![failback流程](./assets/failback.png)
 
-   - 代码：
+**代码**：
 
-     ```C
-     static struct ump_bdev_iopath *ump_bdev_find_iopath(struct ump_bdev_channel *ump_channel)
-     {
-         static int turn = 0;
-         struct ump_bdev_iopath *iopath;
-     
-         if (TAILQ_EMPTY(&ump_channel->iopath_list))
-         {
-             return NULL;
-         }
-     
-         int idx = 0;
-         TAILQ_FOREACH(iopath, &ump_channel->iopath_list, tailq)
-         {
-             if (idx == turn)
-             {
-                 turn++;
-                 sump_printf("%s's IO channel is chosen\n", iopath->bdev->name);
-                 return iopath;
-             }
-             else
-             {
-                 idx++;
-             }
-         }
-         turn = 1;
-         iopath = TAILQ_FIRST(&ump_channel->iopath_list);
-         sump_printf("%s's IO channel is chosen\n", iopath->bdev->name);
-         return iopath;
-     }
-     ```
+```C
+void ump_failback(struct ump_bdev_iopath *iopath, struct spdk_bdev_io *bdev_io)
+{
+    if (iopath->reconnecting)
+        return;
+    iopath->reconnecting = true;
 
-     
+    sump_printf("ump_failback! bdev name:%s\n", iopath->bdev->name);
+    struct ump_failback_ctx *ump_failback_ctx = malloc(sizeof(struct ump_failback_ctx));
+
+    ump_failback_ctx->bdev_io = malloc(sizeof(struct spdk_bdev_io));
+    memcpy(ump_failback_ctx->bdev_io, bdev_io, sizeof(struct spdk_bdev_io));
+    
+    ump_failback_ctx->iopath = iopath;
+    iopath->reconnect_poller = spdk_poller_register_named(ump_failback_io_fn, (void *)ump_failback_ctx, 1000000, "failback"); // 每1000000微秒调用函数ump_failback_io_fn试一下是否已经重连
+    return;
+}
+
+int ump_failback_io_fn(void *arg1)
+{
+    struct ump_failback_ctx *ump_failback_ctx = arg1;
+    struct ump_bdev_iopath *iopath = ump_failback_ctx->iopath;
+    struct spdk_bdev_io *bdev_io = ump_failback_ctx->bdev_io;
+
+    sump_printf("ump_failback_io_fn! bdev name:%s\n", iopath->bdev->name);
+    bdev_io->internal.cb = ump_failback_io_completion_cb;
+    bdev_io->internal.caller_ctx = ump_failback_ctx;
+
+    /* 提交I/O请求 */
+    iopath->bdev->fn_table->submit_request(iopath->io_channel, bdev_io);
+
+    return 0;
+}
+
+void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, void *cb_arg)
+{
+    struct ump_failback_ctx *ump_failback_ctx = cb_arg;
+    if (success)
+    {
+        sump_printf("io reconnect success.\n");
+        ump_failback_ctx->iopath->available = true;
+		// 重连成功则终止poller
+        struct spdk_poller *poller;
+        spdk_poller_pause(ump_failback_ctx->iopath->reconnect_poller);
+
+        free(bdev_io);
+        free(ump_failback_ctx);
+    }
+    return;
+}
+```
+
+
+
+### 3.7 负载均衡
+
+  
 
 
 

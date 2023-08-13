@@ -23,10 +23,11 @@ do
                 echo "-a                The address of the storage target."
                 echo "-h                Print this help message."
                 echo "-l                The path of log file.(include file name)"
-                echo "-m                The algorithm of load balancing.(TIME,ROBIN,QUEUE,RANDOM,WEIGHT,HASH)" 
+                echo "-m                The algorithm of load balancing.(time,robin,queue,random,weight,hash,rate,avg_rate)" 
                 echo "-n                The name of subsystem." 
                 echo "-p                The number of paths." 
                 echo "-q                I/O method. (nbd or qemu)"
+                exit
                 ;;
              l)
                 log_path=$OPTARG

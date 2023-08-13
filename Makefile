@@ -13,16 +13,27 @@ debug: ${SRC}
 # 负载均衡算法
 time: ${SRC}
 	${CMD} -DTIME
+
 robin: ${SRC}
 	${CMD} -DROBIN
+
 queue: ${SRC}
 	${CMD} -DQUEUE
+
 random: ${SRC}
 	${CMD} -DRANDOM
+
 weight: ${SRC}
 	${CMD} -DWEIGHT
+
 hash: ${SRC}
 	${CMD} -DHASH
+	
+rate: ${SRC}
+	${CMD} -DRATE
+
+avg_rate: ${SRC}
+	${CMD} -DAVG_RATE
 	
 
 run:

@@ -190,18 +190,21 @@ struct ump_bdev_channel
 };
 
 // 保存过去各个io时间
-struct time_queue
+struct io_queue
 {
-    TAILQ_HEAD(, time_queue_ele) time_list;
+    TAILQ_HEAD(, io_queue_ele) time_list;
     unsigned int len;
     uint64_t io_time_all;
     uint64_t io_time_avg;
+	uint64_t io_size_all;
+	double io_rate_avg;
 };
 // io时间
-struct time_queue_ele
+struct io_queue_ele
 {
-    TAILQ_ENTRY(time_queue_ele) tailq;
+    TAILQ_ENTRY(io_queue_ele) tailq;
     uint64_t io_time;
+	uint64_t io_size;
 };
 
 /* ump_bdev逻辑路径结构 */
@@ -215,10 +218,12 @@ struct ump_bdev_iopath
     // uint64_t io_time;            // ljx:io 时间
     bool reconnecting;						// 是否正在重连
 	struct spdk_poller *reconnect_poller;
-	struct time_queue io_read_time;
-	struct time_queue io_write_time;
+	struct io_queue io_read_queue;
+	struct io_queue io_write_queue;
     uint64_t id;
     uint64_t io_incomplete;      // ljx:未完成的io请求数
+	double read_rate;
+	double write_rate;
 };
 
 /* 参数上下文，用于保留必要变量并传递给回调函数 */
@@ -258,8 +263,11 @@ struct ump_bdev_iopath *ump_find_iopath_queue_length(struct ump_bdev_channel *um
 struct ump_bdev_iopath *ump_find_iopath_random(struct ump_bdev_channel *ump_channel);
 struct ump_bdev_iopath *ump_find_iopath_random_weight_static(struct ump_bdev_channel *ump_channel);
 struct ump_bdev_iopath *ump_find_iopath_hash(struct ump_bdev_channel *ump_channel, struct spdk_bdev_io *bdev_io);
+struct ump_bdev_iopath *ump_find_iopath_rate(struct ump_bdev_channel *ump_channel, struct spdk_bdev_io *bdev_io);
+struct ump_bdev_iopath *ump_find_iopath_least_average_rate(struct ump_bdev_channel *ump_channel, struct spdk_bdev_io *bdev_io);
+
 void update_io_time(struct ump_bdev_iopath *iopath, struct spdk_bdev_io *bdev_io);
-void update_io_time_detail(struct time_queue_ele *time_ele, struct time_queue *q);
+void update_io_time_detail(struct io_queue_ele *time_ele, struct io_queue *q);
 int ump_io_count_fn(); // 测试各路径的io次数并重置时延
 
 void ump_bdev_channel_clear_all_iopath(struct ump_bdev_channel *ump_channel);
@@ -278,7 +286,7 @@ int ump_failback_io_fn(void *arg1);
 /* sump_util.c*/
 void sump_printf(const char *fmt, ...);
 struct ump_bdev *get_ump_bdev_by_uuid(struct spdk_uuid *uuid);
-void ump_time_queue_init(struct time_queue *t_queue);
+void ump_io_queue_init(struct io_queue *t_queue);
 
 /* sump.c */
 int ump_bdev_construct(struct spdk_bdev *bdev);

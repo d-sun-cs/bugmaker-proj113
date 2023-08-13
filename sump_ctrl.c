@@ -86,7 +86,9 @@ struct ump_bdev_iopath *ump_bdev_find_iopath(struct ump_bdev_channel *ump_channe
 #elif HASH
     iopath = ump_find_iopath_hash(ump_channel, bdev_io);
 #elif RATE
-    // iopath = ump_find_iopath_rate(ump_channel, bdev_io);
+    iopath = ump_find_iopath_rate(ump_channel, bdev_io);
+#elif AVG_RATE
+    iopath = ump_find_iopath_least_average_rate(ump_channel, bdev_io);
 #else
     iopath = ump_find_iopath_round_robin(ump_channel);
 #endif
@@ -151,10 +153,10 @@ struct ump_bdev_iopath *ump_find_iopath_service_time(struct ump_bdev_channel *um
     {
         TAILQ_FOREACH(iopath, &ump_channel->iopath_list, tailq)
         {
-            // sump_printf("%s's delay %ld\n", iopath->bdev->name, iopath->io_read_time.io_time_avg);
-            if (iopath->available && iopath->io_read_time.io_time_avg < min_time)
+            // sump_printf("%s's delay %ld\n", iopath->bdev->name, iopath->io_read_queue.io_time_avg);
+            if (iopath->available && iopath->io_read_queue.io_time_avg < min_time)
             {
-                min_time = iopath->io_read_time.io_time_avg;
+                min_time = iopath->io_read_queue.io_time_avg;
                 iopath_chosen = iopath;
             }
         }
@@ -163,9 +165,9 @@ struct ump_bdev_iopath *ump_find_iopath_service_time(struct ump_bdev_channel *um
     {
         TAILQ_FOREACH(iopath, &ump_channel->iopath_list, tailq)
         {
-            if (iopath->available && iopath->io_write_time.io_time_avg < min_time)
+            if (iopath->available && iopath->io_write_queue.io_time_avg < min_time)
             {
-                min_time = iopath->io_write_time.io_time_avg;
+                min_time = iopath->io_write_queue.io_time_avg;
                 iopath_chosen = iopath;
             }
         }
@@ -176,39 +178,95 @@ struct ump_bdev_iopath *ump_find_iopath_service_time(struct ump_bdev_channel *um
 }
 void update_io_time(struct ump_bdev_iopath *iopath, struct spdk_bdev_io *bdev_io)
 {
-    struct time_queue_ele *time_ele = calloc(1, sizeof(struct time_queue_ele));
+    struct io_queue_ele *time_ele = calloc(1, sizeof(struct io_queue_ele));
     if (time_ele == NULL)
     {
-        fprintf(stderr, "calloc for time_queue_ele failed\n");
+        fprintf(stderr, "calloc for io_queue_ele failed\n");
         return;
     }
     time_ele->io_time = spdk_get_ticks() - bdev_io->internal.submit_tsc;
+    time_ele->io_size = (bdev_io->u.bdev.num_blocks) * spdk_bdev_get_block_size(bdev_io->bdev);
+    double tmp;
 
     if (bdev_io->type == SPDK_BDEV_IO_TYPE_READ)
     {
-        update_io_time_detail(time_ele, &iopath->io_read_time);
+        update_io_time_detail(time_ele, &iopath->io_read_queue);
+
+        tmp = (double)time_ele->io_size / (double)time_ele->io_time;
+        iopath->read_rate = tmp * spdk_get_ticks_hz();
     }
     else
     {
-        update_io_time_detail(time_ele, &iopath->io_write_time);
+        update_io_time_detail(time_ele, &iopath->io_write_queue);
+
+        tmp = (double)time_ele->io_size / (double)time_ele->io_time;
+        iopath->write_rate = tmp * spdk_get_ticks_hz();
     }
 }
-void update_io_time_detail(struct time_queue_ele *time_ele, struct time_queue *t_queue)
+void update_io_time_detail(struct io_queue_ele *time_ele, struct io_queue *t_queue)
 {
+    double tmp;
+
     TAILQ_INSERT_TAIL(&t_queue->time_list, time_ele, tailq);
     t_queue->io_time_all += time_ele->io_time;
+    t_queue->io_size_all += time_ele->io_size;
 
     if (t_queue->len < 20) // 记录20次io的时延
     {
         t_queue->len++;
         t_queue->io_time_avg = t_queue->io_time_all / t_queue->len;
+        tmp = (double)t_queue->io_size_all / (double)t_queue->io_time_all;          // 速度
+        t_queue->io_rate_avg = tmp * spdk_get_ticks_hz();
         return;
     }
-    struct time_queue_ele *tqh_first = t_queue->time_list.tqh_first;
+    struct io_queue_ele *tqh_first = t_queue->time_list.tqh_first;
     TAILQ_REMOVE(&t_queue->time_list, tqh_first, tailq);
     t_queue->io_time_all -= tqh_first->io_time;
+    t_queue->io_size_all -= tqh_first->io_size;
     free(tqh_first);
     t_queue->io_time_avg = t_queue->io_time_all / t_queue->len;
+    tmp = (double)t_queue->io_size_all / (double)t_queue->io_time_all;          // 速度
+    t_queue->io_rate_avg = tmp * spdk_get_ticks_hz();
+}
+
+struct ump_bdev_iopath *ump_find_iopath_least_average_rate(struct ump_bdev_channel *ump_channel, struct spdk_bdev_io *bdev_io)
+{
+    double max_rate = 0;             // 初始化为最小
+    struct ump_bdev_iopath *iopath, *iopath_chosen;
+
+    iopath_chosen = TAILQ_FIRST(&ump_channel->iopath_list);
+
+    if (bdev_io->type == SPDK_BDEV_IO_TYPE_READ)
+    {
+        max_rate = iopath_chosen->io_read_queue.io_rate_avg;
+        TAILQ_FOREACH(iopath, &ump_channel->iopath_list, tailq)
+        {
+            sump_printf("%s's read rate %lf\n", iopath->bdev->name, iopath->io_read_queue.io_rate_avg);
+            if (iopath->available && iopath->io_read_queue.io_rate_avg > max_rate)
+            {
+                // sump_printf("change max!\n");
+                max_rate = iopath->io_read_queue.io_rate_avg;
+                iopath_chosen = iopath;
+            }
+        }
+    }
+    else
+    {
+        max_rate = iopath_chosen->io_write_queue.io_rate_avg;
+        TAILQ_FOREACH(iopath, &ump_channel->iopath_list, tailq)
+        {
+            sump_printf("%s's write rate %lf\n", iopath->bdev->name, iopath->io_write_queue.io_rate_avg);
+            if (iopath->available && iopath->io_write_queue.io_rate_avg > max_rate)
+            {
+                // sump_printf("change max!\n");
+                max_rate = iopath->io_write_queue.io_rate_avg;
+                iopath_chosen = iopath;
+            }
+        }
+    }
+    
+    // sump_printf("%s's IO channel is chosen\n", iopath_chosen->bdev->name);
+    return iopath_chosen;
 }
 
 struct ump_bdev_iopath *ump_find_iopath_queue_length(struct ump_bdev_channel *ump_channel)
@@ -335,6 +393,39 @@ struct ump_bdev_iopath *ump_find_iopath_hash(struct ump_bdev_channel *ump_channe
     return NULL;
 }
 
+struct ump_bdev_iopath *ump_find_iopath_rate(struct ump_bdev_channel *ump_channel, struct spdk_bdev_io *bdev_io)
+{
+    uint64_t max_rate = 0;             // 初始化为最小
+    struct ump_bdev_iopath *iopath, *iopath_chosen;
+    if (bdev_io->type == SPDK_BDEV_IO_TYPE_READ)
+    {
+        TAILQ_FOREACH(iopath, &ump_channel->iopath_list, tailq)
+        {
+            sump_printf("%s's read rate %ld\n", iopath->bdev->name, iopath->read_rate);
+            if (iopath->available && iopath->read_rate > max_rate)
+            {
+                max_rate = iopath->read_rate;
+                iopath_chosen = iopath;
+            }
+        }
+    }
+    else
+    {
+        TAILQ_FOREACH(iopath, &ump_channel->iopath_list, tailq)
+        {
+            sump_printf("%s's write rate %ld\n", iopath->bdev->name, iopath->write_rate);
+            if (iopath->available && iopath->write_rate > max_rate)
+            {
+                max_rate = iopath->write_rate;
+                iopath_chosen = iopath;
+            }
+        }
+    }
+    
+    // sump_printf("%s's IO channel is chosen\n", iopath_chosen->bdev->name);
+    return iopath_chosen;
+}
+
 /********************************************************
 * Function name:    ump_bdev_channel_clear_all_iopath
 * Description:      释放所有I/O channel
@@ -404,12 +495,14 @@ int ump_bdev_channel_create_cb(void *io_device, void *ctx_buf)
         iopath->bdev = bdev;
         iopath->available = true;
         // iopath->io_time = 0;                // io时间初始化为最小，确保一开始每一条路径都会被加进去
-        ump_time_queue_init(&iopath->io_read_time);     // io时间初始化为最小，确保一开始每一条路径都会被加进去
-        ump_time_queue_init(&iopath->io_write_time);
+        ump_io_queue_init(&iopath->io_read_queue);     // io时间初始化为最小，确保一开始每一条路径都会被加进去
+        ump_io_queue_init(&iopath->io_write_queue);
         iopath->id = ump_channel->max_id++;
         iopath->io_incomplete = 0;          // 未完成任务数初始化为0
         iopath->reconnecting = false;
         count[iopath->id] = 0;
+        iopath->read_rate = 10e32;
+        iopath->write_rate = 10e32;
         TAILQ_INSERT_TAIL(&ump_channel->iopath_list, iopath, tailq);
         sump_printf("%s's io channel is added\n", bdev->name);
     }
@@ -435,8 +528,8 @@ int ump_io_count_fn()
     {
         TAILQ_FOREACH(iopath, &ch->iopath_list, tailq)
         {
-            ump_time_queue_init(&iopath->io_read_time);
-            ump_time_queue_init(&iopath->io_write_time);
+            ump_io_queue_init(&iopath->io_read_queue);
+            ump_io_queue_init(&iopath->io_write_queue);
         }
     }
 }
