@@ -190,7 +190,9 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在块设备存储网络中，一个“块设备”即是一条“ IO 路径”，因此进行路径的选择、聚合与屏蔽，实质上就是在对块设备进行选择、聚合与屏蔽。我们在成功劫持注册函数后，只向上注册多条冗余路径中的一条，即只注册多个冗余块设备中的一个，这样就完成了**冗余屏蔽**。我们通过替换回调函数，在接收到 IO 请求时，从多个冗余路径中选择一条下发 IO ，完成**路径选择**。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在对多个块设备（即 IO 路径）进行组织时，我们参考 SPDK 框架进行设计，使用了 `TAILQ` 数据结构。`TAILQ` 是包含各个块设备元素的双向链表，用途广泛，可支持高效的插入与删除。我们通过全局唯一的 uuid 编号来识别冗余的块设备，
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在对多个块设备（即 IO 路径）进行组织时，我们参考 SPDK 框架进行设计，使用了 `TAILQ` 数据结构。`TAILQ` 是包含各个块设备元素的双向链表，用途广泛，可支持高效的插入与删除。我们通过全局唯一的 uuid 编号来尝试获取已注册的多路径块设备 `mbdev` ，从而识别出冗余的块设备。如果已经存在具有相同 uuid 的 `mbdev` ，则将该 `bdev` 添加到 `mbdev` 的列表中；如果不存在，则调用 `ump_bdev_construct` 函数构造一个新的多路径块设备。
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`ump_bdev_construct` 函数用于构造一个新的多路径块设备 `mbdev` 。在这个函数中，它首先初始化了一个存储块设备的 `TAILQ` 链表 `spdk_bdev_list` ，然后将当前的 `bdev` 添加到这个链表中。接着，它通过 `spdk_io_device_register` 函数将 `mbdev` 注册为一个 I/O 设备，以便在后续的 I/O 操作中进行回调。最后，通过 `real_spdk_bdev_register` 函数将底层的实际块设备 `bdev` 注册。`ump_bdev_add_bdev` 函数用于将来自同一物理磁盘的冗余块设备 `bdev` 加入到同一多路径块设备 `mbdev` 的链表中。这个函数的逻辑很简单，只是将新的 `bdev 添加到 mbdev 的块设备列表中。
 
 ### 2.4 故障处理功能设计
 
@@ -841,7 +843,7 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
 - [劫持动态库展示](#_41-劫持动态库展示)
 - [路径聚合展示](#_42-路径聚合展示)
-- [故障容忍展示](#_43-故障容忍展示)
+- [故障处理展示](#_43-故障处理展示)
 - [负载均衡展示](#_44-负载均衡展示)
 
 ### 4.0 环境搭建
@@ -1032,7 +1034,7 @@ QEMU 客户端：（暂未使用）
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;因为连接的是同一块 NVMe 硬盘，所以 uuid 都是相同的，我们会把具有相同 uuid 的 `bdev` 聚合成一块，所以这些现象是符合预期的。
 
-### 4.3 故障容忍展示
+### 4.3 故障处理展示
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;继续以<a href="#/?id=_42-路径聚合展示">路径聚合展示</a>部分搭建的场景举例，如果直接使用原生的 SPDK Vhost Target，将连接的一条 IO 路径挂载到 `nbd` 硬盘上：
 
