@@ -5,7 +5,7 @@ cd /home/bugmaker/Projects/spdk/module/sump/scripts
 . kill.sh
 kill_all "vhost"
 
-method=robin                                    # -m 负载均衡算法
+method=queue                                    # -m 负载均衡算法
 addr=127.0.0.1                                  # -a 地址,，如10.251.176.136
 log_path=""                                     # -l 日志输出路径
 fio=""                                          # -q nbd or qemu

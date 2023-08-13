@@ -859,6 +859,8 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
 ### 4.0 环境搭建
 
+测试环境如下图所示：
+
 #### 4.0.0 安装 SPDK 和本项目模块
 
 下载 SPDK ，将其编译成**动态链接库**，启用 iSCSI 功能，并将 NVMe 磁盘挂载到 SPDK **用户态驱动**下：
@@ -1079,47 +1081,29 @@ sudo ./scripts/rpc.py -s /var/tmp/vhost.sock nbd_start_disk ump-bdev-32c4e862-0b
 sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -filename=/dev/nbd0 -name="BS 4KB randrw test" -iodepth=16 -runtime=10
 ```
 
-### 4.1 劫持动态库展示
+### 4.1 路径聚合展示
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如果直接启动原生 SPDK Vhost Target，终端输出如下：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;首先按照<a href="#_401-启动-nvme-over-tcp-存储端">环境搭建</a>部分配置好 NVMe over TCP 存储端
 
-![](./assets/boot1.png)
-
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;而通过劫持动态链接库，注入我们 `sump` 模块后启动 SPDK Vhost Target，终端输出如下：
-
-![](./assets/boot2.png)
-
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，这里输出了我们添加的打印信息，其中包括被我们劫持的函数地址。
-
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;再对 SPDK Vhost Target 进行一些常规的操作，如创建 bdev：
-
-![](./assets/boot3.png)
-
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，这里又输出了我们添加的打印信息，其中包括这次创建的 bdev 对应的 uuid，以及成功运行被劫持函数、IO 提交、IO 测试顺利完成等信息。
-
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由此可见，我们能成功 SPDK Vhost Target 的劫持动态链接库，并让模块正常运行。
-
-### 4.2 路径聚合展示
-
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;首先按照<a href="#/?id=_40-环境搭建">环境搭建</a>部分配置好作为远端存储结点的 NVMe-oF：
-
-![](./assets/agrg1.png)
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以查看创建好的 NVMe-oF Subsystems：
 
 ![](./assets/agrg2.png)
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;这里配置了 4 个监听端口，也就是说，计算结点可以与存储结点建立 **4 条 IO 路径**远程连接。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;这里配置了 4 个监听端口，也就是说，主机端可以与存储存储端建立**4 条 IO 路径**远程连接
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如果直接使用原生的 SPDK Vhost Target，连接这 4 条 IO 路径：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如果直接启动原生 SPDK Vhost Target，并尝试连接通过多条链路与存储端同一设备连接，终端输出如下：
 
-![](./assets/agrg3.png)
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;查看现存的 `bdev`，可以看到一共有 4 块，即能够看到这 4 条 IO 路径（省略了不必要信息）：
 
-![](./assets/agrg4.png)
+可以看到，当检测到 uuid 相同时，即检测到同一设备的多条存储链路时，SPDK Vhost Target 的原生机制会报错，不允许多路径的建立。这说明原生的 SPDK 是不支持通用多路径功能的。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;而通过劫持动态链接库，注入我们 `sump` 模块后启动 SPDK Vhost Target，再连接这 4 条 IO 路径：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;而通过劫持动态链接库，注入我们多路径模块后启动 SPDK Vhost Target，再连接这 4 条 IO 路径：
+
+
+
+
+
 
 ![](./assets/agrg5.png)
 
