@@ -9,8 +9,13 @@ kill_all()
     done
 }
 
+cd /home/bugmaker/Projects/spdk
+./scripts/rpc.py -s /var/tmp/vhost.sock nbd_stop_disk /dev/nbd0
+modprobe -r nbd
+
 kill_all "vhost"
 
 kill_all "nvmf_tgt"
 
 kill_all "iscsi_tgt"
+

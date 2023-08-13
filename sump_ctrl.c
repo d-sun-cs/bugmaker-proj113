@@ -101,20 +101,6 @@ struct ump_bdev_iopath *ump_find_iopath_round_robin(struct ump_bdev_channel *ump
     // sd
     static int turn = 0;
     struct ump_bdev_iopath *iopath;
-    // iopath1 = (struct ump_bdev_iopath *)((&ump_channel->iopath_list)->tqh_last);
-    // if (iopath1)
-    // {
-    //     sump_printf("last iopath addr1:%p, name:%s\n", iopath1, iopath1->bdev->name);
-    //     iopath2 = (struct ump_bdev_iopath *)(iopath1->tailq.tqe_prev);
-    //     // if(iopath2->bdev > 0x100000000000)
-    //     // {
-    //     //     sump_printf("iopath addr2:%p, name:%s\n", iopath2, iopath2->bdev->name);
-    //     // }
-    // }
-    // else
-    // {
-    //     sump_printf("last iopath1 empty\n");
-    // }
 
     int idx = 0;
     TAILQ_FOREACH(iopath, &ump_channel->iopath_list, tailq)
@@ -518,7 +504,9 @@ int ump_io_count_fn()
 {
     for (int i = 0; i < 4; i++)
     {
-        // sump_printf("path %d %ld KB\n", i, count[i]/1024);
+// #ifdef DEBUG_OUT
+//         printf("path %d %ld KB\n", i, count[i]/1024);
+// #endif
     }
 
     // 定时清理io时间，防止某些路径一直不被使用
