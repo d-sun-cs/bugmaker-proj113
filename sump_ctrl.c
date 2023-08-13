@@ -109,6 +109,11 @@ struct ump_bdev_iopath *ump_find_iopath_round_robin(struct ump_bdev_channel *ump
             // sump_printf("%s's IO channel is chosen\n", iopath->bdev->name);
             return iopath;
         }
+        else if (!(iopath->available) && idx == turn)
+        {
+            turn++;
+            idx++;
+        }
         else
         {
             idx++;
@@ -126,6 +131,7 @@ struct ump_bdev_iopath *ump_find_iopath_round_robin(struct ump_bdev_channel *ump
             return iopath;
         }
     }
+    return NULL;
 }
 
 struct ump_bdev_iopath *ump_find_iopath_service_time(struct ump_bdev_channel *ump_channel, struct spdk_bdev_io *bdev_io)
@@ -634,7 +640,8 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
     if (success)
     {
         sump_printf("io reconnect success.\n");
-        ump_failback_ctx->iopath->available = true;
+        // ump_failback_ctx->iopath->available = true;
+        ump_iopath_init(ump_failback_ctx->iopath);
 
         struct spdk_thread *thread = spdk_get_thread();
         struct spdk_poller *poller;
