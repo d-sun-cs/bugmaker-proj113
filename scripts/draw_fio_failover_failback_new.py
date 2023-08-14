@@ -15,5 +15,6 @@ with open(path, "r") as file:
 
 plt.xlabel('Time (s)')
 plt.ylabel('Bandwidth (MBps)')
+plt.ylim(20, 40)
 plt.title('10MBps-failover-failback')
 plt.savefig("./pic/多路径故障处理10MBps限速.png")

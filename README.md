@@ -26,23 +26,27 @@
 
 为了提升计算结点虚拟机的性能，虚拟机 IO 通常会经过**用户态组件 SPDK** 处理，也就是使用 **vhost-user 协议**，绕过主机内核。一方面，这种方式缩短了虚拟机 IO 路径，减少了 CPU 陷入陷出；另一方面，IO 不经过 Linux 内核，也就无法使用 Linux 内核提供的 **IO 多路径**方案。
 
-将上述场景具体一点来讲，在存储结点，可以使用 **SPDK NVMe-oF Target** 提供远程的 IO 功能，在计算结点，可以使用 **QEMU + SPDK Vhost Target** 为虚拟机处理 IO，其中 SPDK Vhost Target 既作为半虚拟化 QEMU 进行磁盘 IO 的后端，又负责连接远程存储结点的 SPDK NVMe-oF Target，如下图所示：
+将上述场景具体一点来讲，在存储结点，可以使用 **SPDK NVMe-oF Target** 提供远程的 IO 功能，在计算结点，可以使用 **QEMU + SPDK Vhost Target** 为虚拟机处理 IO，其中 SPDK Vhost Target 既作为半虚拟化 QEMU 进行磁盘 IO 的后端，又负责连接远程存储结点的 SPDK NVMe-oF Target，如图1所示。
 
 <div style="text-align: center">
 
-![](assets/mp1.png)
+![](assets/fig1-mp1.png)
 
 </div>
+
+<div style="text-align: center">图1</div>
 
 在这样的场景下，计算结点与存储结点连接了多条 IO 路径，但用户态 SPDK 驱动**无法使用 Linux 内核的多路径方案**来管理多条 IO 路径，容易出现 IO 路径选择不当、IO 分配不均和单条路径故障导致 IO 彻底断开等问题。基于此，本项目计划开发一个 SPDK 用户态多路径软件，模仿 Linux 内核的多路径方案，在这种虚拟化云计算场景下管理多条 IO 路径，从而既能利用 **SPDK 用户态驱动**提高 IO 效率，又能通过**多路径软件**管理提高 IO 路径可用性和可靠性。
 
-我们的实现方案可以简要概括为：通过**劫持动态链接库**的方式，在**无侵入、不修改 SPDK 原本代码**的基础上，为 SPDK 扩展一个用户态多路径组件，这个模块依然运行在用户态下，**拦截 SPDK 原生组件创建的远程 IO 路径**，并将其统一管理，聚合成一条高效可靠的路径，再提供给 SPDK 原生模块，让其像使用原生 IO 路径一样的方式使用这条聚合多路径，如下图所示：
+我们的实现方案可以简要概括为：通过**劫持动态链接库**的方式，在**无侵入、不修改 SPDK 原本代码**的基础上，为 SPDK 扩展一个用户态多路径组件，这个模块依然运行在用户态下，**拦截 SPDK 原生组件创建的远程 IO 路径**，并将其统一管理，聚合成一条高效可靠的路径，再提供给 SPDK 原生模块，让其像使用原生 IO 路径一样的方式使用这条聚合多路径，再在此基础上进一步开发，实现**故障处理、负载均衡**等多路径功能，如图2所示。
 
 <div style="text-align: center">
 
-![](assets/mp2.png)
+![](assets/fig2-mp2.png)
 
 </div>
+
+<div style="text-align: center">图2</div>
 
 本项目的**特点**在于：
 
@@ -61,11 +65,27 @@
 本项目的**先进性**在于：
 
 - 基于 SPDK 用户态驱动，开发出此前从未有过的用户态多路径软件，极大提高了虚拟化场景下存储区域网络的 IO 性能，实现**从零到一、从无到有**的巨大突破
-- 取得了相较于**内核态多路径软件、原生单路径**的性能优势，达到了领域内 **state-of-the-art** 的效果
+- 取得了相较于**原生单路径、内核态多路径软件**的性能优势（如图3、图4所示），达到了领域内 **state-of-the-art** 的效果
+
+<div style="text-align: center">
+
+<img src="assets/fig3-单多路径10MBps限速对比.png" alt="" style="zoom:40%;" />
+
+</div>
+
+<div style="text-align: center">图3</div>
+
+<div style="text-align: center">
+
+<img src="assets/fig4-用户态内核态对比1-1-100-100MBps限速.png" alt="" style="zoom:40%;" />
+
+</div>
+
+<div style="text-align: center">图4</div>
 
 本项目的**创新性**在于：
 - 采用**零侵入式开发**，通过劫持动态链接库的方式，为 SPDK 动态地扩展一个模块，而不修改SPDK源码
-- 实现了多种多样的静态负载均衡算法和动态负载均衡算法，能够有效应对各链路状态不稳定的问题，提高 IO 性能
+- 多路径功能实现完备，支持
 
 ## 完成情况
 

@@ -16,7 +16,7 @@ labels = ["hash", "min-latency", "max-speed", "weight", "round-robin", "queue-le
 plt.figure(figsize=(10, 8))
 
 for index, filename in enumerate(paths):
-    if is_KiBps[index] == 0:
+    if is_KiBps[index] == 1:
         continue
     values = []
     with open(filename, "r") as file:
@@ -24,11 +24,11 @@ for index, filename in enumerate(paths):
         for line in lines:
             data = line.strip().split(",")
             value = (float(data[0]) + float(data[1])) / 2
-            values.append(value / 1024)
+            values.append(value)
     plt.plot(list(range(len(values))), values, label=labels[index], color=colors[index])
 
 plt.xlabel('Time (s)')
 plt.ylabel('Bandwidth (MBps)')
 plt.legend()
-plt.title('1-1-100-100MBps-load-balancing')
-plt.savefig("./pic/多路径静态负载均衡1-1-100-100MBps限速.png")
+plt.title('1-1-100-100MBps-dynamic-load-balancing')
+plt.savefig("./pic/多路径负载均衡（动态）1-1-100-100MBps限速.png")

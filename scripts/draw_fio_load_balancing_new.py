@@ -30,6 +30,6 @@ for index, filename in enumerate(paths):
 
 plt.xlabel('Time (s)')
 plt.ylabel('Bandwidth (MBps)')
-plt.legend()
+plt.legend(bbox_to_anchor=(1, 0.75))
 plt.title('1-1-100-100MBps-load-balancing')
 plt.savefig("./pic/多路径负载均衡1-1-100-100MBps限速.png")

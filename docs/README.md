@@ -1311,7 +1311,7 @@ sudo qemu-system-x86_64 \
 -m 1024M -object memory-backend-file,id=mem0,size=1024M,mem-path=/dev/hugepages,share=on -numa node,memdev=mem0 \
 -drive file=/var/tmp/guest_os_image.qcow2,if=none,id=disk \
 -device ide-hd,drive=disk,bootindex=0 \
--chardev socket,id=spdk_vhost_scsi0,path=/var/tmp/vhost.0 \
+-chardev socket,id=spdk_vhost_scsi0,path=module/sump/vhost.0 \
 -device vhost-user-scsi-pci,id=scsi0,chardev=spdk_vhost_scsi0,num_queues=2 
 # 3. 在 QEMU 虚拟机中对多路径设备下发 IO
 sudo fio -filename=/dev/sda \
@@ -1362,7 +1362,7 @@ sudo qemu-system-x86_64 \
 -drive file=/var/tmp/guest_os_image.qcow2,if=none,id=disk \
 -drive file=/var/tmp/share.img,if=virtio \
 -device ide-hd,drive=disk,bootindex=0 \
--chardev socket,id=spdk_vhost_scsi0,path=/var/tmp/vhost.0 \
+-chardev socket,id=spdk_vhost_scsi0,path=module/sump/vhost.0 \
 -device vhost-user-scsi-pci,id=scsi0,chardev=spdk_vhost_scsi0,num_queues=2
 # 3. 安装 fio
 mount -t ext4 /dev/vda /mnt/
@@ -1378,12 +1378,20 @@ rpm -ivh *.rpm --nodeps --force
 sudo modprobe nbd
 sudo ./scripts/rpc.py -s /var/tmp/vhost.sock nbd_start_disk ump-bdev-32c4e862-0bc8-4742-ae39-d3982ab4b28a /dev/nbd0
 # 注：ump-bdev-32c4e862-0bc8-4742-ae39-d3982ab4b28a 为通过 bdev_get_bdevs 查询到的设备名，其后缀是 uuid
-sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -filename=/dev/nbd0 -name="BS 4KB randrw test" -iodepth=16 -runtime=10
+sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -filename=/dev/nbd0 -name="fio test" -iodepth=128 -runtime=10
+```
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;上述命令也已经封装到本项目提供的脚本文件中：
+
+```shell
+cd module/sump/scripts
+# 连接 SPDK NVMe over TCP 存储端
+sudo ./vhost.sh
 ```
 
 #### 4.0.7 使用 tc 和 iptables 命令对端口限速
 
-为模拟真实存储网络中，每条链路带宽受限的场景，我们使用tc 和 iptables 命令对端口进行限速：
+为模拟真实存储网络中，每条链路带宽受限的场景，我们使用 tc 和 iptables 命令对端口进行限速：
 
 ```shell
 sudo tc qdisc add dev lo root handle 1:0 htb default 1
@@ -1457,7 +1465,7 @@ sudo module/sump/scripts/port_limit.sh 1 1 100 100
 sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtime=60 -time_based=1 -filename=/dev/nbd0 -name="fio test" -iodepth=64 -write_bw_log=rw -write_lat_log=rw -write_iops_log=rw
 ```
 
-
+<img src="assets/单多路径10MBps限速对比.png" width="50%" />
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看出，在每条路径带宽受限的场景下，多路径的速度约为单路径速度的 4 倍，因为多路径软件聚合了 4 条路径。
 
@@ -1513,7 +1521,17 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 </div>
 
-接下来分别展示各个负载均衡算法各条路径的累积 IO 量。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;其中四种静态负载均衡算法的测试结果如下：
+
+<img src="assets/多路径负载均衡（静态）1-1-100-100MBps限速.png" width="50%" />
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;其中三种动态负载均衡算法的测试结果如下：
+
+<img src="assets/多路径负载均衡（动态）1-1-100-100MBps限速.png" width="50%" />
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到动态负载均衡算法的速度远高于静态负载均衡算法，在动态负载均衡算法中，队列深度算法的表现最好。
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;接下来分别展示各个负载均衡算法各条路径的累积 IO 量，其中 path0 和 path1 是被限速到 1MBps 的路径，path2 和 path3 是被限速到 100MBps 的路径。
 
 #### 4.3.1 Round Robin 算法
 
@@ -1532,7 +1550,7 @@ sudo ./vhost.sh -m robin
 
 </div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，有一半左右的 IO 堆积在慢速路径上，使得总体速度大幅下降。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，各条路径累积收到的 IO 几乎一致，即有一半的 IO 会被堆积在慢速路径上，导致总体速度大幅下降。
 
 #### 4.3.2 随机算法
 
@@ -1551,7 +1569,7 @@ sudo ./vhost.sh -m random
 
 </div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度远低于总带宽 202Mbps，有一半左右的 IO 堆积在慢速路径上，使得总体速度大幅下降。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，各条路径累积收到的 IO 几乎一致，即有一半的 IO 会被堆积在慢速路径上，导致总体速度大幅下降。
 
 #### 4.3.3 哈希算法
 
@@ -1570,7 +1588,7 @@ sudo ./vhost.sh -m hash
 
 </div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度远低于总带宽 202Mbps，有一半左右的 IO 堆积在慢速路径上，使得总体速度大幅下降。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，各条路径累积收到的 IO 几乎一致，即有一半的 IO 会被堆积在慢速路径上，导致总体速度大幅下降。
 
 #### 4.3.4 权重算法
 
@@ -1578,10 +1596,8 @@ sudo ./vhost.sh -m hash
 
 ```shell
 cd module/sump/scripts
-sudo ./vhost.sh -m weight -w 0.1 0.1 0.4 0.4
+sudo ./vhost.sh -m weight
 ```
-
-上述命令指定了较快链路的权重较高。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的 IO 速度为：
 
@@ -1591,7 +1607,7 @@ sudo ./vhost.sh -m weight -w 0.1 0.1 0.4 0.4
 
 </div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度相较于前三种算法有所提升，但依然远低于总带宽 202Mbps，还是有较多 IO 堆积在慢速路径上，使得总体速度大幅下降。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，通过设置权重，可以让更多的 IO 通过较快的路径下发，但还是有较多 IO 堆积在慢速路径上，使得总体速度大幅下降。
 
 
 #### 4.3.5 最短平均时延算法
@@ -1611,11 +1627,11 @@ sudo ./vhost.sh -m time
 
 </div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度相较于前四种静态的负载均衡算法有所提升，
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，大部分 IO 可以通过较快的 path2 和 path3 路径下发，只有少部分 IO 经过较慢路径，所以总体速度相对于静态负载均衡算法有明显提升。
 
 #### 4.3.6 最快平均速度算法
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指最快平均速度算法的启动命令为：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定最快平均速度算法的启动命令为：
 
 ```shell
 cd module/sump/scripts
@@ -1630,7 +1646,7 @@ sudo ./vhost.sh -m avg_rate
 
 </div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度相较于前四种静态的负载均衡算法有所提升，
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，大部分 IO 可以通过较快的 path2 和 path3 路径下发，只有少部分 IO 经过较慢路径，所以总体速度相对于静态负载均衡算法有明显提升。
 
 #### 4.3.7 队列深度算法
 
@@ -1641,29 +1657,87 @@ cd module/sump/scripts
 sudo ./vhost.sh -m queue
 ```
 
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的 IO 速度为：
+
 <div style="text-align: center">
 
 <img src="assets/负载均衡-队列深度（累计IO总量）.png" width="50%" />
 
 </div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的 IO 速度为：
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度相较于前面所有负载均衡算法有明显提升，
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，几乎所有 IO 都可以通过较快的 path2 和 path3 路径下发，只有少部分 IO 经过较慢路径，所以总体速度相对于静态负载均衡算法有质的飞跃。
+
 
 ### 4.4 与内核态多路径对比展示
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;首先按照[环境搭建 - 启动 SPDK iSCSI Target 存储端](#_402-启动-spdk-iscsi-target-存储端)部分配置好 SPDK iSCSI 存储端，然后按照[环境搭建 - _403-启动-spdk-vhost-target-主机端](#_403-启动-spdk-vhost-target-主机端)部分连接 SPDK iSCSI 存储端，按照[环境搭建 - 使用 tc 和 iptables 命令对端口限速](#_407-使用-tc-和-iptables-命令对端口限速)部分对 4 条路径分别限速为 10MBps、10MBps、500MBps 和 500MBps ，即总带宽为 1020MBps ，将聚合好的多路径块设备挂载到 NBD 硬盘上，再使用如下 fio 命令，对这块 NBD 硬盘进行 IO 操作：
 
-使用如下命令，在本机开启纯内核态的 iSCSI 服务，并开启内核多路径软件：
+```shell
+sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtime=64 -time_based=1 -filename=/dev/nbd0 -name="fio test" -iodepth=128
+```
 
-可以看到，内核多路径软件正常工作，聚合出 /dev/mapper/mpathb 多路径磁盘。使用同样配置的 fio 命令，对这块多路径磁盘进行 IO 操作：
+再使用如下命令，在本机开启纯内核态的 iSCSI 服务，并开启 DM multipath 内核多路径软件：
 
-收集上述测试数据，结果如下图所示：
+```shell
+# 配置 iSCSI Target 服务端
+sudo tgtadm --lld iscsi --mode target --op new --tid 1 --targetname tgt1
+sudo tgtadm --lld iscsi --mode target --op bind --tid 1 -I ALL
+sudo tgtadm --lld iscsi --op new --mode portal --param portal=127.0.0.1:4420 
+sudo tgtadm --lld iscsi --op new --mode portal --param portal=127.0.0.1:4421 
+sudo tgtadm --lld iscsi --op new --mode portal --param portal=127.0.0.1:4422 
+sudo tgtadm --lld iscsi --op new --mode portal --param portal=127.0.0.1:4423
+sudo scripts/setup.sh reset
+sudo tgtadm --lld iscsi --mode logicalunit --op new --tid 1 --lun 1 -b /dev/nvme0n1
+# 配置 iSCSI Initiator 客户端
+sudo iscsiadm -m discovery -t sendtargets -p 127.0.0.1:4420
+sudo iscsiadm -m discovery -t sendtargets -p 127.0.0.1:4421
+sudo iscsiadm -m discovery -t sendtargets -p 127.0.0.1:4422
+sudo iscsiadm -m discovery -t sendtargets -p 127.0.0.1:4423
+sudo iscsiadm -m node --login
+```
 
-可以看到
+可以看到，内核多路径软件正常工作，聚合出 /dev/mapper/mpathb 多路径磁盘：
+
+<img src="assets/用户内核对比1.png" width="50%" />
+
+通过配置文件，将所有内核多路径都设为活动状态，并开启与用户态多路径相同的负载均衡算法，配置文件和内核多路径状态如下图所示：
+
+```conf
+# /etc/multipath.conf
+multipaths {
+  multipath {
+    wwid                    360000000000000000e00000000010001
+    path_grouping_policy    multibus
+    path_selector           "service-time 0"   
+  }
+}
+```
+
+<img src="assets/用户内核对比2.png" width="50%" />
+
+使用同样配置的 fio 命令，对这块多路径磁盘进行 IO 操作：
+
+```shell
+sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtime=64 -time_based=1 -filename=/dev/mapper/mpathb -name="fio test" -iodepth=128
+```
+
+收集上述 fio 测试数据，结果如下图所示：
+
+<img src="assets/用户态内核态对比1-1-100-100MBps限速.png" width="50%" />
+
+可以看到，用户态多路径软件的 IO 速度相较于内核态多路径软件有明显提升。
 
 ### 4.5 对接 QEMU 虚拟机展示
+
+以[路径聚合展示](#_41-路径聚合展示)部分搭建的场景举例，使用注入了本项目多路径模块后的 SPDK Vhost Target，按照[环境搭建 - 通过 QEMU 虚拟机下发 IO](#_404-通过-qemu-虚拟机下发-io)部分配置好 QEMU 虚拟机的存储后端，启动 QEMU：
+
+
+
+在 QEMU 虚拟机中也可以使用 fio 命令正常下发 IO：
+
+
+
 
 ## 5 总结与反思
 
@@ -1678,12 +1752,13 @@ sudo ./vhost.sh -m queue
 - 基于 SPDK 用户态驱动，开发出之前未有过的用户态多路径软件，极大提高了虚拟化场景下存储区域网络的 IO 性能，实现**从零到一、从无到有**的巨大突破；
 - 取得了相较于**内核态多路径软件、原生单路径**的性能优势，达到了领域内 **state-of-the-art** 的效果；
 - 采用**零侵入式开发**，通过劫持动态链接库的方式，为 SPDK 动态地扩展一个模块，而不修改SPDK源码；
-- 实现了多种多样的静态负载均衡算法和动态负载均衡算法，能够有效应对各链路状态不稳定的问题，提高 IO 性能；
+- 实现了多种多样的静态负载均衡算法和动态负载均衡算法，能够有效应对各链路状态不稳定的问题，提高 IO 性能。
 
 ### 5.3 不足与改进
 
 - 可进一步进行参数优化，如动态负载均衡算法中重置模块的间隔时间、平均时延和平均速度的跨度等；
 - 由于资金和设备等问题，无法构建大型存储区域网络进行测试；
+- 可就各种场景下的IO规模和IO特点进行分析，采取合适策略进一步提高IO性能。
 
 ## 6 主要参考文献及出处
 
