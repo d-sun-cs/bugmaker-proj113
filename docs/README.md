@@ -218,6 +218,8 @@ h3 {
 
 - SPDK 应用的介绍
   - 存储协议应用
+  
+    SPDK有专门为储存协议设计的应用，其中nvmf_tgt可以实现NVMe over Fabrics的target功能，iscsi_tgt可以实现iSCSI的target功能，二者均可以将本地的存储设备（如NVMe SSD）通过网络协议（如RDMA或TCP）提供给远程的主机（host）使用，并支持多种存储后端。其中，iscsi_tgt可以将SPDK的bdev层提供的任何块设备作为iSCSI的LUN导出，nvmf_tgt可以将SPDK的bdev层提供的任何块设备作为NVMe-oF的namespace导出，如本地的NVMe SSD、逻辑卷、加密设备等包括本地的NVMe SSD、逻辑卷、加密设备等。
   - Vhost应用
 - 块设备介绍
   - bdev的概念
@@ -1530,7 +1532,11 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们计算了多路径模块中各条路径的速度和总平均速度，如下图所示：
 
-<img src="/assets/failover_failback_res.png" width="50%" />
+<div style="text-align: center">
+
+<img src="assets/failover_failback_res.png" width="50%" />
+
+</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，当 path1 端口断开后，其 IO 速度降为 0 ，但其他路径可以正常下发 IO，只是总体速度有所下降；当 path1 端口重连后，其 IO 速度又回升为原来的速度，总体速度也恢复至原来的速度。
 
@@ -1542,7 +1548,11 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 按照[环境搭建 - 使用 tc 和 iptables 命令对端口限速](#_407-使用-tc-和-iptables-命令对端口限速)部分对 4 条路径分别限速为 1MBps、1MBps、100MBps 和 100MBps ，即总带宽为 202Mbps 。收集 IO 速度相关数据，得到不同负载均衡算法的测试结果：
 
+<div style="text-align: center">
+
 <img src="assets/多路径负载均衡1-1-100-100MBps限速.png" width="50%" />
+
+</div>
 
 接下来分别展示各个负载均衡算法各条路径的累积 IO 量。
 
@@ -1557,6 +1567,12 @@ sudo ./vhost.sh -m robin
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的累积 IO 总量为：
 
+<div style="text-align: center">
+
+<img src="assets/负载均衡-轮询（累计IO总量）.png" width="50%" />
+
+</div>
+
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，有一半左右的 IO 堆积在慢速路径上，使得总体速度大幅下降。
 
 #### 4.3.2 随机算法
@@ -1570,6 +1586,12 @@ sudo ./vhost.sh -m random
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的累积 IO 总量为：
 
+<div style="text-align: center">
+
+<img src="assets/负载均衡-随机（累计IO总量）.png" width="50%" />
+
+</div>
+
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度远低于总带宽 202Mbps，有一半左右的 IO 堆积在慢速路径上，使得总体速度大幅下降。
 
 #### 4.3.3 哈希算法
@@ -1582,6 +1604,12 @@ sudo ./vhost.sh -m hash
 ```
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的累积 IO 总量为：
+
+<div style="text-align: center">
+
+<img src="assets/负载均衡-哈希（累计IO总量）.png" width="50%" />
+
+</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度远低于总带宽 202Mbps，有一半左右的 IO 堆积在慢速路径上，使得总体速度大幅下降。
 
@@ -1598,10 +1626,16 @@ sudo ./vhost.sh -m weight -w 0.1 0.1 0.4 0.4
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的 IO 速度为：
 
+<div style="text-align: center">
+
+<img src="assets/负载均衡-权重（累计IO总量）.png" width="50%" />
+
+</div>
+
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度相较于前三种算法有所提升，但依然远低于总带宽 202Mbps，还是有较多 IO 堆积在慢速路径上，使得总体速度大幅下降。
 
 
-#### 4.3.5 最小平均时延算法
+#### 4.3.5 最短平均时延算法
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定最小平均时延算法的启动命令为：
 
@@ -1611,6 +1645,12 @@ sudo ./vhost.sh -m time
 ```
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的 IO 速度为：
+
+<div style="text-align: center">
+
+<img src="assets/负载均衡-最短平均时延（累计IO总量）.png" width="50%" />
+
+</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度相较于前四种静态的负载均衡算法有所提升，
 
@@ -1625,6 +1665,12 @@ sudo ./vhost.sh -m avg_rate
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的 IO 速度为：
 
+<div style="text-align: center">
+
+<img src="assets/负载均衡-最大平均速度（累计IO总量）.png" width="50%" />
+
+</div>
+
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度相较于前四种静态的负载均衡算法有所提升，
 
 #### 4.3.7 队列深度算法
@@ -1636,6 +1682,12 @@ cd module/sump/scripts
 sudo ./vhost.sh -m queue
 ```
 
+<div style="text-align: center">
+
+<img src="assets/负载均衡-队列深度（累计IO总量）.png" width="50%" />
+
+</div>
+
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的 IO 速度为：
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度相较于前面所有负载均衡算法有明显提升，
@@ -1646,13 +1698,15 @@ sudo ./vhost.sh -m queue
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;，SPDK 多路径软件实施的主要难点在于，对于 SPDK 构架以及相关思想的理解，重点在于理清 SPDK 下发 IO、处理 IO、响应 IO、返回 IO 的一系列流程，还需要学习好其中涉及到的 `bdev`、`io_channel`、`io_device` 等等数据结构，要对其进行灵活的使用，也要处理好在 IO 传递过程中的各种上下文，保证必要 IO 数据信息的正确流动，从而能更好地处理 IO，将多路径软件更灵活更方便地嵌入到 SPDK 框架中。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为更好地发挥多路径软件的优势，接下来，我们还需要继续深入理解 SPDK 对于 IO 的封装，寻找其中可以优化利用的部分。同时也需要进一步理解内核多路径软件的技术重点，将其合理地迁移到云计算虚拟化的场景下，让用户态多路径软件更加具有可用性。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为更好地发挥多路径软件的优势，我们深入理解了 SPDK 对于 IO 的封装，寻找其中可以优化利用的部分，同时进一步理解内核多路径软件的技术重点，将其合理地迁移到云计算虚拟化的场景下，让用户态多路径软件更加具有可用性。
 
 ### 5.2 创新性
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 
 - 基于 SPDK 用户态驱动，开发出之前未有过的用户态多路径软件
+
+### 5.3 先进性
 
 ## 6 主要参考文献及出处
 
