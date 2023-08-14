@@ -1197,8 +1197,9 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[环境搭建](#_40-环境搭建)部分是为了最终展示做准备，展示部分的大纲为：
 
 - [路径聚合展示](#_41-路径聚合展示)
-- [故障容忍展示](#_42-故障容忍展示)
+- [故障处理展示](#_42-故障处理展示)
 - [负载均衡展示](#_43-负载均衡展示)
+- [与内核态多路径对比展示](#_44-与内核态多路径对比展示)
 
 ### 4.0 环境搭建
 
@@ -1623,7 +1624,7 @@ sudo ./vhost.sh -m time
 
 ```shell
 cd module/sump/scripts
-sudo ./vhost.sh -m rate
+sudo ./vhost.sh -m avg_rate
 ```
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;总体 IO 速度为：
@@ -1632,7 +1633,7 @@ sudo ./vhost.sh -m rate
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度相较于前四种静态的负载均衡算法有所提升，
 
-#### 4.3.6 队列深度算法
+#### 4.3.7 队列深度算法
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指队列深度算法算法的启动命令为：
 

@@ -86,12 +86,14 @@ multi_values_cleaned = np.delete(multi_values, outlier_indices)
 multi_times_averaged, multi_values_averaged = average_data(multi_times_cleaned, multi_values_cleaned, multi_interval)
 
 plt.figure(figsize=(10, 8))
+single_values_averaged = np.divide(single_values_averaged, 1024) # switch K to M
+multi_values_averaged = np.divide(multi_values_averaged, 1024) # switch K to M
 plt.plot(single_times_averaged, single_values_averaged, label="single-path", color="orange")
 plt.plot(multi_times_averaged, multi_values_averaged, label="multi-path", color="red")
 print(single_times_averaged.size)
 print(multi_times_averaged.size)
 plt.xlabel('Time (ms)')
-plt.ylabel('Bandwidth (KiB/sec)')
+plt.ylabel('Bandwidth (MBps)')
 plt.legend()
 plt.title('100MBps-single-multi-path')
 plt.savefig("单路径多路径100MBps限速对比.png")

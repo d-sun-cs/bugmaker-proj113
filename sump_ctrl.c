@@ -399,8 +399,10 @@ struct ump_bdev_iopath *ump_find_iopath_rate(struct ump_bdev_channel *ump_channe
 {
     uint64_t max_rate = 0;             // 初始化为最小
     struct ump_bdev_iopath *iopath, *iopath_chosen;
+    iopath_chosen = TAILQ_FIRST(&ump_channel->iopath_list);
     if (bdev_io->type == SPDK_BDEV_IO_TYPE_READ)
     {
+        max_rate = iopath_chosen->read_rate;
         TAILQ_FOREACH(iopath, &ump_channel->iopath_list, tailq)
         {
             sump_printf("%s's read rate %ld\n", iopath->bdev->name, iopath->read_rate);
@@ -413,6 +415,7 @@ struct ump_bdev_iopath *ump_find_iopath_rate(struct ump_bdev_channel *ump_channe
     }
     else
     {
+        max_rate = iopath_chosen->write_rate;
         TAILQ_FOREACH(iopath, &ump_channel->iopath_list, tailq)
         {
             sump_printf("%s's write rate %ld\n", iopath->bdev->name, iopath->write_rate);
@@ -472,7 +475,7 @@ int ump_bdev_channel_create_cb(void *io_device, void *ctx_buf)
     ump_channel->max_id = 0;            // ljx
 
     // 创建poller用于统计
-    io_count_poller = spdk_poller_register(ump_io_count_reset_fn, NULL, 300000);      // 轮询的时间单位是微秒
+    io_count_poller = spdk_poller_register(ump_io_count_reset_fn, NULL, 300000); // 轮询的时间单位是微秒
 
     // 遍历mbdev的所有bdev
     TAILQ_FOREACH(list_bdev, &mbdev->spdk_bdev_list, tailq)
@@ -519,6 +522,10 @@ err:
 
 int ump_io_count_reset_fn()
 {
+    static uint64_t pre = 0;
+    uint64_t now = spdk_get_ticks();
+    printf("poller time：%lf\n", ((double)(now - pre) / spdk_get_ticks_hz()));
+    pre = now;
     for (int i = 0; i < 4; i++)
     {
 // #ifdef DEBUG_OUT
