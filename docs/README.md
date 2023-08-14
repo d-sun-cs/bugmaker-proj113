@@ -1652,7 +1652,7 @@ sudo ./vhost.sh -m queue
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 
-- 基于 SPDK 用户态驱动，开发出用户态多路径软件
+- 基于 SPDK 用户态驱动，开发出之前未有过的用户态多路径软件
 
 ## 6 主要参考文献及出处
 
