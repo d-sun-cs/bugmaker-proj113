@@ -30,7 +30,6 @@ def average_data(x, y, interval):
 with open(single_path, "r") as single_file:
     lines = single_file.readlines()
     temp_sum = 0
-    value_cnt = 0
     last_time = None
     last_value = None
     for line in lines:
@@ -40,13 +39,11 @@ with open(single_path, "r") as single_file:
         if time != last_time:
             if last_time != None:
                 single_time_list.append(last_time)
-                single_value_list.append(temp_sum / value_cnt)
+                single_value_list.append(temp_sum)
             temp_sum = value
-            value_cnt = 1
             last_time = time
         elif time == last_time:
             temp_sum += value
-            value_cnt += 1
             last_time = time
 single_times = np.array(single_time_list)
 single_values = np.array(single_value_list)
@@ -59,7 +56,6 @@ single_times_averaged, single_values_averaged = average_data(single_times_cleane
 with open(multi_path, "r") as multi_file:
     lines = multi_file.readlines()
     temp_sum = 0
-    value_cnt = 0
     last_time = None
     last_value = None
     for line in lines:
@@ -69,13 +65,11 @@ with open(multi_path, "r") as multi_file:
         if time != last_time:
             if last_time != None:
                 multi_time_list.append(last_time)
-                multi_value_list.append(temp_sum / value_cnt)
+                multi_value_list.append(temp_sum)
             temp_sum = value
-            value_cnt = 1
             last_time = time
         elif time == last_time:
             temp_sum += value
-            value_cnt += 1
             last_time = time
 multi_times = np.array(multi_time_list)
 multi_values = np.array(multi_value_list)

@@ -30,7 +30,6 @@ def average_data(x, y, interval):
 with open(user_path, "r") as user_file:
     lines = user_file.readlines()
     temp_sum = 0
-    value_cnt = 0
     last_time = None
     last_value = None
     for line in lines:
@@ -40,13 +39,11 @@ with open(user_path, "r") as user_file:
         if time != last_time:
             if last_time != None:
                 user_time_list.append(last_time)
-                user_value_list.append(temp_sum / value_cnt)
+                user_value_list.append(temp_sum)
             temp_sum = value
-            value_cnt = 1
             last_time = time
         elif time == last_time:
             temp_sum += value
-            value_cnt += 1
             last_time = time
 user_times = np.array(user_time_list)
 user_values = np.array(user_value_list)
@@ -59,7 +56,6 @@ user_times_averaged, user_values_averaged = average_data(user_times_cleaned, use
 with open(kernel_path, "r") as kernel_file:
     lines = kernel_file.readlines()
     temp_sum = 0
-    value_cnt = 0
     last_time = None
     last_value = None
     for line in lines:
@@ -69,13 +65,11 @@ with open(kernel_path, "r") as kernel_file:
         if time != last_time:
             if last_time != None:
                 kernel_time_list.append(last_time)
-                kernel_value_list.append(temp_sum / value_cnt)
+                kernel_value_list.append(temp_sum)
             temp_sum = value
-            value_cnt = 1
             last_time = time
         elif time == last_time:
             temp_sum += value
-            value_cnt += 1
             last_time = time
 kernel_times = np.array(kernel_time_list)
 kernel_values = np.array(kernel_value_list)
@@ -85,8 +79,8 @@ kernel_times_cleaned = np.delete(kernel_times, outlier_indices)
 kernel_values_cleaned = np.delete(kernel_values, outlier_indices)
 kernel_times_averaged, kernel_values_averaged = average_data(kernel_times_cleaned, kernel_values_cleaned, kernel_interval)
 
-user_values_averaged = np.divide(user_values_averaged, 1024) # switch K to M
-kernel_values_averaged = np.divide(kernel_values_averaged, 1024) # switch K to M
+user_values_averaged = np.divide(user_values_averaged, 8192) # switch K to M
+kernel_values_averaged = np.divide(kernel_values_averaged, 8192) # switch K to M
 
 plt.figure(figsize=(10, 8))
 plt.plot(user_times_averaged, user_values_averaged, label="user", color="orange")

@@ -1530,6 +1530,8 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们计算了多路径模块中各条路径的速度和总平均速度，如下图所示：
 
+<img src="/assets/failover_failback_res.png" width="50%" />
+
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，当 path1 端口断开后，其 IO 速度降为 0 ，但其他路径可以正常下发 IO，只是总体速度有所下降；当 path1 端口重连后，其 IO 速度又回升为原来的速度，总体速度也恢复至原来的速度。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由此可见，我们的多路径软件具有故障切换和故障恢复功能，可以保持 IO 的顺利进行，这是原生 SPDK 单路径设备难以做到的。
@@ -1540,6 +1542,10 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 按照[环境搭建 - 使用 tc 和 iptables 命令对端口限速](#_407-使用-tc-和-iptables-命令对端口限速)部分对 4 条路径分别限速为 1MBps、1MBps、100MBps 和 100MBps ，即总带宽为 202Mbps 。收集 IO 速度相关数据，得到不同负载均衡算法的测试结果：
 
+<img src="assets/多路径负载均衡1-1-100-100MBps限速.png" width="50%" />
+
+接下来分别展示各个负载均衡算法各条路径的累积 IO 量。
+
 #### 4.3.1 Round Robin 算法
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定 Round Robin 负载均衡算法的启动命令为：
@@ -1549,11 +1555,9 @@ cd module/sump/scripts
 sudo ./vhost.sh -m robin
 ```
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;总体 IO 速度为：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的累积 IO 总量为：
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的 IO 速度为：
-
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度远低于总带宽 202Mbps，有一半左右的 IO 堆积在慢速路径上，使得总体速度大幅下降。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，有一半左右的 IO 堆积在慢速路径上，使得总体速度大幅下降。
 
 #### 4.3.2 随机算法
 
@@ -1564,9 +1568,7 @@ cd module/sump/scripts
 sudo ./vhost.sh -m random
 ```
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;总体 IO 速度为：
-
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的 IO 速度为：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的累积 IO 总量为：
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度远低于总带宽 202Mbps，有一半左右的 IO 堆积在慢速路径上，使得总体速度大幅下降。
 
@@ -1579,9 +1581,7 @@ cd module/sump/scripts
 sudo ./vhost.sh -m hash
 ```
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;总体 IO 速度为：
-
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的 IO 速度为：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的累积 IO 总量为：
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度远低于总带宽 202Mbps，有一半左右的 IO 堆积在慢速路径上，使得总体速度大幅下降。
 
@@ -1595,8 +1595,6 @@ sudo ./vhost.sh -m weight -w 0.1 0.1 0.4 0.4
 ```
 
 上述命令指定了较快链路的权重较高。
-
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;总体 IO 速度为：
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的 IO 速度为：
 
@@ -1612,8 +1610,6 @@ cd module/sump/scripts
 sudo ./vhost.sh -m time
 ```
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;总体 IO 速度为：
-
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的 IO 速度为：
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度相较于前四种静态的负载均衡算法有所提升，
@@ -1626,8 +1622,6 @@ sudo ./vhost.sh -m time
 cd module/sump/scripts
 sudo ./vhost.sh -m avg_rate
 ```
-
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;总体 IO 速度为：
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的 IO 速度为：
 
@@ -1642,17 +1636,23 @@ cd module/sump/scripts
 sudo ./vhost.sh -m queue
 ```
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;总体 IO 速度为：
-
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的 IO 速度为：
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度相较于前面所有负载均衡算法有明显提升，
 
 ## 5 总结与反思
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在竞赛初期阶段，SPDK 多路径软件实施的主要难点在于，对于 SPDK 构架以及相关思想的理解，重点在于理清 SPDK 下发 IO、处理 IO、响应 IO、返回 IO 的一系列流程，还需要学习好其中涉及到的 `bdev`、`io_channel`、`io_device` 等等数据结构，要对其进行灵活的使用，也要处理好在 IO 传递过程中的各种上下文，保证必要 IO 数据信息的正确流动，从而能更好地处理 IO，将多路径软件更灵活更方便地嵌入到 SPDK 框架中。
+### 5.1 项目难点
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;，SPDK 多路径软件实施的主要难点在于，对于 SPDK 构架以及相关思想的理解，重点在于理清 SPDK 下发 IO、处理 IO、响应 IO、返回 IO 的一系列流程，还需要学习好其中涉及到的 `bdev`、`io_channel`、`io_device` 等等数据结构，要对其进行灵活的使用，也要处理好在 IO 传递过程中的各种上下文，保证必要 IO 数据信息的正确流动，从而能更好地处理 IO，将多路径软件更灵活更方便地嵌入到 SPDK 框架中。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为更好地发挥多路径软件的优势，接下来，我们还需要继续深入理解 SPDK 对于 IO 的封装，寻找其中可以优化利用的部分。同时也需要进一步理解内核多路径软件的技术重点，将其合理地迁移到云计算虚拟化的场景下，让用户态多路径软件更加具有可用性。
+
+### 5.2 创新性
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+
+- 基于 SPDK 用户态驱动，开发出用户态多路径软件
 
 ## 6 主要参考文献及出处
 

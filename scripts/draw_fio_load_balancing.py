@@ -35,7 +35,6 @@ for index, filename in enumerate(paths):
     with open(filename, "r") as file:
         lines = file.readlines()
         temp_sum = 0
-        value_cnt = 0
         last_time = None
         last_value = None
         for line in lines:
@@ -45,13 +44,11 @@ for index, filename in enumerate(paths):
             if time != last_time:
                 if last_time != None:
                     times.append(last_time)
-                    values.append(temp_sum / value_cnt)
+                    values.append(temp_sum)
                 temp_sum = value
-                value_cnt = 1
                 last_time = time
             elif time == last_time:
                 temp_sum += value
-                value_cnt += 1
                 last_time = time
     times = np.array(times)
     values = np.array(values)
@@ -60,7 +57,7 @@ for index, filename in enumerate(paths):
     times_cleaned = np.delete(times, outlier_indices)
     values_cleaned = np.delete(values, outlier_indices)
     times_averaged, values_averaged = average_data(times_cleaned, values_cleaned, intervals[index])
-    values_averaged = np.divide(values_averaged, 1024) # switch K to M
+    values_averaged = np.divide(values_averaged, 8192) # switch K to M
     plt.plot(times_averaged, values_averaged, label=labels[index], color=colors[index])
     print(times_averaged.size)
 
