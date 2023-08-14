@@ -94,6 +94,6 @@ sudo iscsiadm -m discovery -t sendtargets -p 127.0.0.1:4422
 sudo iscsiadm -m discovery -t sendtargets -p 127.0.0.1:4423
 sudo iscsiadm -m node --login
 lsblk
-sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtime=64 -time_based=1 -filename=/dev/mapper/mpathb -name="fio test" -iodepth=64
+sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtime=64 -time_based=1 -filename=/dev/mapper/mpathb -name="fio test" -iodepth=128
 
 ### 连接 QEMU 展示

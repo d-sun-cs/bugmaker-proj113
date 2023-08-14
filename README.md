@@ -61,10 +61,10 @@
 本项目的**先进性**在于：
 
 - 基于 SPDK 用户态驱动，开发出此前从未有过的用户态多路径软件，极大提高了虚拟化场景下存储区域网络的 IO 性能，实现**从零到一、从无到有**的巨大突破
-- 取得了相较于**内核态多路径软件、原生单路径**的性能优势，达到了 **state-of-the-art 的效果
+- 取得了相较于**内核态多路径软件、原生单路径**的性能优势，达到了领域内 **state-of-the-art** 的效果
 
 本项目的**创新性**在于：
-- 采用零侵入式开发，通过劫持动态链接库的方式，为 SPDK 动态地扩展一个模块，而不修改SPDK源码
+- 采用**零侵入式开发**，通过劫持动态链接库的方式，为 SPDK 动态地扩展一个模块，而不修改SPDK源码
 - 实现了多种多样的静态负载均衡算法和动态负载均衡算法，能够有效应对各链路状态不稳定的问题，提高 IO 性能
 
 ## 完成情况
@@ -83,18 +83,27 @@
 ## 仓库结构介绍
 
 ```plain
-├── assets                 仓库 README.md 相关图片
-├── docs                   项目文档（使用 docsify 生成）
+├── assets						仓库 README.md 相关图片
+├── docs						项目文档（使用 docsify 生成）
 │   ├── assets
-│   ├── .nojekyll          
-│   ├── index.html         
+│   ├── index.html
 │   └── README.md
-├── Makefile               多路径软件编译运行的 Makefile
-├── README.md              项目及仓库介绍文件
-├── spdk                   多路径软件用到的 spdk 头文件
-│   ├── bdev.h
-│   ├── bdev_module.h
-│   └── string.h
-└── sump.c                 多路径软件
-└── 项目文档.pdf                 
+├── iscsi						iscsi模块
+├── Makefile					多路径软件编译运行的 Makefile
+├── nvme						nvme模块
+├── nvmf						nvmf模块
+├── README.md					项目及仓库介绍文件
+├── scripts
+│   ├── kill.sh					根据目录杀死进程
+│   ├── port_limit.sh			端口限速脚本
+│   ├── stop.sh					结束运行脚本
+│   ├── target.sh				存储端运行脚本
+│   └── vhost.sh				主机端运行脚本
+├── sump.c						多路径软件主文件
+├── sump_ctrl.c					多路径软件控制面代码
+├── sump_data.c					多路径软件数据面代码
+├── sump.h						多路径软件主头文件
+├── sump_spdk.h					与 SPDK 相关的结构体、宏定义等
+├── sump_util.c					工具函数
+└── 项目文档（请优先访问网页版文档，网页版文档无法访问时再访问此文档）.pdf      
 ```
