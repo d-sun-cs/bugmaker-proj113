@@ -1,8 +1,8 @@
-# 绘制fio日志曲线图
+# 绘制 fio 日志曲线图，基础版本的代码
 
 import matplotlib.pyplot as plt
 
-fio_root_path = "../../"
+fio_root_path = "./res/用户态内核态对比不限速/用户态/"
 rw_bw_path = fio_root_path + "rw_bw"
 rw_bw_log_path = rw_bw_path + ".1.log"
 rw_clat_path = fio_root_path + "rw_clat"

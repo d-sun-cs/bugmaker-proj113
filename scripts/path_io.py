@@ -2,7 +2,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 import pandas as pd
 from scipy import stats
-plt.rcParams["font.sans-serif"] = ["SimHei"] #解决中文字符乱码的问题
+# plt.rcParams["font.sans-serif"] = ["SimHei"] #解决中文字符乱码的问题
 plt.rcParams["axes.unicode_minus"] = False #正常显示负号
 
 def draw_pic(res, title, ylabel, time_interval, type_="line"):
@@ -21,7 +21,7 @@ def draw_pic(res, title, ylabel, time_interval, type_="line"):
         plt.xlabel("time / s")
         plt.ylabel(ylabel)
         plt.title(title)
-        plt.savefig("./res/"+title+".png", dpi=300)
+        plt.savefig("../pic/"+title+".png", dpi=300)
         plt.show()
     elif type_ == "scatter":
         plt.scatter(t, res[0,:], s=5, label='path 0')
@@ -33,7 +33,7 @@ def draw_pic(res, title, ylabel, time_interval, type_="line"):
         plt.xlabel("time / s")
         plt.ylabel(ylabel)
         plt.title(title)
-        plt.savefig("./res/"+title+".png", dpi=300)
+        plt.savefig("../pic/"+title+".png", dpi=300)
         plt.show()
     
 def draw_path_io(path, title, time_interval = 0.1,):
@@ -70,7 +70,7 @@ def draw_path_io(path, title, time_interval = 0.1,):
     # 差分
     res = pd.DataFrame(res)
     res = res.diff(axis=1)
-    res.to_csv("./res/diff.csv")
+    # res.to_csv("./res/diff.csv")
 
     res = np.array(res.values[:,2:])
     
@@ -86,4 +86,4 @@ def draw_path_io(path, title, time_interval = 0.1,):
     # 做速度图
     draw_pic(res, title+ " IO Rate", "IO / (MB/s)", time_interval, "scatter")
 
-draw_path_io(path="test.txt", title="test", time_interval=1)
+draw_path_io(path="../res/多路径故障处理100MBps限速/log.txt", title="多路径故障处理100MBps限速", time_interval=0.3)

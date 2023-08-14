@@ -4,3 +4,6 @@ nvmf/*.o
 iscsi/*.o
 slides
 core.*
+res
+pic
+temp

@@ -168,9 +168,9 @@ struct ump_bdev_iopath *ump_find_iopath_service_time(struct ump_bdev_channel *um
 }
 void update_iopath(struct ump_bdev_iopath *iopath, struct spdk_bdev_io *bdev_io)
 {
-#if QUEUE
-        iopath->io_incomplete--;                                                    // 负载均衡算法：queue-length
-#endif
+
+    iopath->io_incomplete--;                                                    // 负载均衡算法：queue-length
+
     struct io_queue_ele *time_ele = calloc(1, sizeof(struct io_queue_ele));
     if (time_ele == NULL)
     {
@@ -322,7 +322,7 @@ struct ump_bdev_iopath *ump_find_iopath_random_weight_static(struct ump_bdev_cha
     float factor2, *p;
     
     // 权重，暂时设定为4条路径
-    float w[4] = {0.5, 0.2, 0.2, 0.1};
+    float w[4] = {0.1, 0.1, 0.4, 0.4};
     // float w[4] = {1.0, 0, 0, 0};
 
     // 累积和

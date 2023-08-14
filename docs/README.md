@@ -253,7 +253,7 @@ h3 {
 
 #### 2.4.2 failback 设计
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;设计故障恢复（failback）的功能，就是要让系统正确判断路径是否已经重连，从而恢复原本故障的路径。我们的解决思路是，轮询发生故障的路径，给它们下 IO ，根据返回的结果判断路径是否已经恢复。利用 SPDK 中的轮询机制注册一个轮询函数，每隔一定时间（如1s）**下发 IO** ，根据返回结果判断路径是否重连。若路径已经重连，则将路径重置为可用，并终止 IO 轮询函数。否则，若路径没有重连，继续轮询下发 IO 。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;设计故障恢复（failback）的功能，就是要让系统正确判断路径是否已经重连，从而恢复原本故障的路径。我们的解决思路是，轮询发生故障的路径，给它们下 IO ，根据返回的结果判断路径是否已经恢复。利用 SPDK 中的轮询机制注册一个轮询函数，每隔一定时间（如1s）下发 IO ，根据返回结果判断路径是否重连。若路径已经重连，则将路径重置为可用，并终止 IO 轮询函数。否则，若路径没有重连，继续轮询下发 IO 。
 
 ### 2.5 负载均衡功能设计
 
@@ -1194,20 +1194,19 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
 ## 4 成果展示
 
-[环境搭建](#_40-环境搭建)部分是为了最终展示做准备，展示部分的大纲为：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[环境搭建](#_40-环境搭建)部分是为了最终展示做准备，展示部分的大纲为：
 
-- [劫持动态库展示](#_41-劫持动态库展示)
-- [路径聚合展示](#_42-路径聚合展示)
-- [故障容忍展示](#_43-故障容忍展示)
-- [负载均衡展示](#_44-负载均衡展示)
+- [路径聚合展示](#_41-路径聚合展示)
+- [故障容忍展示](#_42-故障容忍展示)
+- [负载均衡展示](#_43-负载均衡展示)
 
 ### 4.0 环境搭建
 
-测试环境如下图所示：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;测试环境如下图所示：
 
 #### 4.0.0 安装 SPDK 和本项目模块
 
-下载 SPDK ，将其编译成**动态链接库**，启用 iSCSI 功能，并将 NVMe 磁盘挂载到 SPDK **用户态驱动**下：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;下载 SPDK ，将其编译成**动态链接库**，启用 iSCSI 功能，并将 NVMe 磁盘挂载到 SPDK **用户态驱动**下：
 
 ```shell
 git clone https://github.com/spdk/spdk --recursive
@@ -1217,7 +1216,7 @@ sudo make
 sudo scripts/setup.sh
 ```
 
-拉取本项目模块到 SPDK 项目的 module 目录下，并将其重命名为 sump：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;拉取本项目模块到 SPDK 项目的 module 目录下，并将其重命名为 sump：
 
 ```shell
 cd module
@@ -1227,7 +1226,7 @@ mv project1466467-176092 sump
 
 #### 4.0.1 启动 NVMe over TCP 存储端
 
-开启基于 NVMe over TCP 存储网络协议的**存储端**：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;开启基于 NVMe over TCP 存储网络协议的**存储端**：
 
 ```shell
 # 1. 启动 SPDK NVMe-oF Target
@@ -1253,18 +1252,18 @@ sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_remove_listener nqn.2
 sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_remove_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a 127.0.0.1 -f ipv4 -s 4423
 ```
 
-上述部分也可以通过运行本项目提供的脚本文件直接完成：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;上述命令也可以通过运行本项目提供的脚本文件直接完成：
 
 ```shell
 cd module/sump/scripts
 sudo ./target.sh
 ```
 
-注：每次运行时，只能选择一种存储端启动
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;注：每次运行时，只能选择一种存储端启动
 
 #### 4.0.2 启动 SPDK iSCSI Target 存储端
 
-开启基于 iSCSI 存储网络协议的**存储端**：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;开启基于 iSCSI 存储网络协议的**存储端**：
 
 ```shell
 # 1. 启动 SPDK iSCSI Target
@@ -1278,18 +1277,18 @@ sudo ./scripts/rpc.py -s /var/tmp/iscsi.sock bdev_nvme_attach_controller -b NVMe
 sudo ./scripts/rpc.py -s /var/tmp/iscsi.sock iscsi_create_target_node disk1 "Data Disk1" "NVMe0n1:0" 2:1 1024 -d
 ```
 
-上述部分也可以通过运行本项目提供的脚本文件直接完成：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;上述命令也可以通过运行本项目提供的脚本文件直接完成：
 
 ```shell
 cd module/sump/scripts
 sudo ./target.sh -s iscsi
 ```
 
-注：每次运行时，只能选择一种存储端启动
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;注：每次运行时，只能选择一种存储端启动
 
 #### 4.0.3 启动 SPDK vhost Target 主机端
 
-启动基于 Vhost-user 协议的 Virtualized IO 主机端（相关于 QEMU 虚拟机的存储后端）：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;启动基于 Vhost-user 协议的 Virtualized IO 主机端（相关于 QEMU 虚拟机的存储后端）：
 
 ```shell
 # 启动没有多路径功能的 SPDK 原生 Vhost Target
@@ -1300,7 +1299,7 @@ sudo make
 sudo make run
 ```
 
-连接 SPDK NVMe over TCP 存储端：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;连接 SPDK NVMe over TCP 存储端：
 
 ```shell
 sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b Nvme0 -t tcp -a 127.0.0.1 -f ipv4 -s 4420 -n "nqn.2016-06.io.spdk:cnode1"
@@ -1309,7 +1308,7 @@ sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b Nvme
 sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_nvme_attach_controller -b Nvme3 -t tcp -a 127.0.0.1 -f ipv4 -s 4423 -n "nqn.2016-06.io.spdk:cnode1"
 ```
 
-连接 SPDK iSCSI 存储端：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;连接 SPDK iSCSI 存储端：
 
 ```shell
 sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_iscsi_create -b iSCSI0 -i iqn.2016-06.io.spdk:init0 --url iscsi://127.0.0.1:4420/iqn.2016-06.io.spdk:disk1/0
@@ -1318,13 +1317,13 @@ sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_iscsi_create -b iSCSI2 -i iqn.
 sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_iscsi_create -b iSCSI3 -i iqn.2016-06.io.spdk:init3 --url iscsi://127.0.0.1:4423/iqn.2016-06.io.spdk:disk1/0
 ```
 
-查询远程 SPDK 多路径块设备
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;查询远程 SPDK 多路径块设备
 
 ```shell
 sudo ./scripts/rpc.py -s /var/tmp/vhost.sock bdev_get_bdevs
 ```
 
-上述部分也可以通过运行本项目提供的脚本文件直接完成：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;上述命令也可以通过运行本项目提供的脚本文件直接完成：
 
 ```shell
 cd module/sump/scripts
@@ -1334,13 +1333,13 @@ sudo ./vhost.sh -q qemu
 sudo ./vhost.sh -q qemu -s iscsi
 ```
 
-注：每次运行时，只能选择一种存储端链接
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;注：每次运行时，只能选择一种存储端链接
 
 #### 4.0.4 通过 QEMU 虚拟机下发 IO
 
 > 需要先通过[下载链接]()将 QEMU 镜像下载至 /var/tmp/guest_os_image.img
 
-将多路径块设备作为存储后端，启动 QEMU 虚拟机，并使用 fio 工具下发 IO：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;将多路径块设备作为存储后端，启动 QEMU 虚拟机，并使用 fio 工具下发 IO：
 
 ```shell
 # 1. 将多路径块设备加入到 Vhost-SCSI 后端存储设备中
@@ -1371,7 +1370,7 @@ sudo fio -filename=/dev/sda \
 -write_iops_log=rw
 ```
 
-如果需要在 QEMU 虚拟机中安装 fio 软件，可以参考如下步骤：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如果需要在 QEMU 虚拟机中安装 fio 软件，可以参考如下步骤：
 
 ```shell
 # 1. 将 fio 软件所需库下载到 QEMU 共享文件夹
@@ -1416,7 +1415,7 @@ rpm -ivh *.rpm --nodeps --force
 
 #### 4.0.6 通过 NBD 下发 IO
 
-为方便对多路径块设备的测试，也可以将其直接挂载到 NBD 磁盘，从而下发 IO：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为方便对多路径块设备的测试，也可以将其直接挂载到 NBD 磁盘，从而下发 IO：
 
 ```shell
 sudo modprobe nbd
@@ -1425,87 +1424,228 @@ sudo ./scripts/rpc.py -s /var/tmp/vhost.sock nbd_start_disk ump-bdev-32c4e862-0b
 sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -filename=/dev/nbd0 -name="BS 4KB randrw test" -iodepth=16 -runtime=10
 ```
 
+#### 4.0.7 使用 tc 和 iptables 命令对端口限速
+
+为模拟真实存储网络中，每条链路带宽受限的场景，我们使用tc 和 iptables 命令对端口进行限速：
+
+```shell
+sudo tc qdisc add dev lo root handle 1:0 htb default 1
+sudo tc class add dev lo parent 1:0 classid 1:1 htb rate 202Mbps
+
+sudo tc class add dev lo parent 1:1 classid 1:100 htb rate 1Mbps
+sudo tc qdisc add dev lo parent 1:100 handle 10: sfq perturb 10
+sudo tc filter add dev lo parent 1:0 protocol ip prio 1 handle 10 fw classid 1:100
+sudo iptables -A OUTPUT -t mangle -p tcp --sport 4420 -j MARK --set-mark 10
+
+sudo tc class add dev lo parent 1:1 classid 1:101 htb rate 1Mbps
+sudo tc qdisc add dev lo parent 1:101 handle 11: sfq perturb 10
+sudo tc filter add dev lo parent 1:0 protocol ip prio 1 handle 11 fw classid 1:101
+sudo iptables -A OUTPUT -t mangle -p tcp --sport 4421 -j MARK --set-mark 11
+
+sudo tc class add dev lo parent 1:1 classid 1:102 htb rate 100Mbps
+sudo tc qdisc add dev lo parent 1:102 handle 12: sfq perturb 10
+sudo tc filter add dev lo parent 1:0 protocol ip prio 1 handle 12 fw classid 1:102
+sudo iptables -A OUTPUT -t mangle -p tcp --sport 4422 -j MARK --set-mark 12
+
+sudo tc class add dev lo parent 1:1 classid 1:103 htb rate 100Mbps
+sudo tc qdisc add dev lo parent 1:103 handle 13: sfq perturb 10
+sudo tc filter add dev lo parent 1:0 protocol ip prio 1 handle 13 fw classid 1:103
+sudo iptables -A OUTPUT -t mangle -p tcp --sport 4423 -j MARK --set-mark 13
+
+sudo tc qdisc del dev lo root handle 1:0
+```
+
+上述命令也可以通过运行本项目提供的脚本文件直接完成：
+
+```shell
+sudo module/sump/scripts/port_limit.sh 1 1 100 100
+```
+
 ### 4.1 路径聚合展示
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;首先按照<a href="#_401-启动-nvme-over-tcp-存储端">环境搭建</a>部分配置好 NVMe over TCP 存储端
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;首先按照[环境搭建 - 启动 NVMe over TCP 存储端](#_401-启动-nvme-over-tcp-存储端)部分配置好 NVMe over TCP 存储端
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以查看创建好的 NVMe-oF 子系统：
 
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以查看创建好的 NVMe-oF Subsystems：
-
-![](./assets/agrg2.png)
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;这里配置了 4 个监听端口，也就是说，主机端可以与存储存储端建立**4 条 IO 路径**远程连接
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如果直接启动原生 SPDK Vhost Target，并尝试连接通过多条链路与存储端同一设备连接，终端输出如下：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;接着按照[环境搭建 - 启动 SPDK vhost Target 主机端](#_403-启动-spdk-vhost-target-主机端)部分开启 Vhost 主机端
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如果直接启动原生 SPDK Vhost Target，并尝试连接通过多条链路与存储端同一设备连接，结果如下：
 
 
 
-可以看到，当检测到 uuid 相同时，即检测到同一设备的多条存储链路时，SPDK Vhost Target 的原生机制会报错，不允许多路径的建立。这说明原生的 SPDK 是不支持通用多路径功能的。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;而通过劫持动态链接库，注入我们多路径模块后启动 SPDK Vhost Target，再连接这 4 条 IO 路径：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，当检测到 uuid 相同时，即检测到同一设备的多条存储链路时，SPDK Vhost Target 的原生机制会报错，不允许多路径的建立。这说明原生的 SPDK 是**不支持通用多路径**功能的。
 
-
-![](./assets/agrg5.png)
-
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;再次查看现存的 `bdev`，可以看到，这次只有 1 块，即我们自己的 `sump` 块设备
-
-![](./assets/agrg6.png)
-
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;因为连接的是同一块 NVMe 硬盘，所以 uuid 都是相同的，我们会把具有相同 uuid 的 `bdev` 聚合成一块，所以这些现象是符合预期的。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;而通过劫持动态链接库，注入我们多路径模块后启动 SPDK Vhost Target，再连接这 4 条 IO 路径，并查询现存块设备，结果如下：
 
 
-### 4.3 故障容忍展示
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;继续以<a href="#/?id=_42-路径聚合展示">路径聚合展示</a>部分搭建的场景举例，如果直接使用原生的 SPDK Vhost Target，将连接的一条 IO 路径挂载到 `nbd` 硬盘上：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，这次 4 条链接均连接成功，且查询结果只显示**聚合成功的一个块设备**，即本项目模块开发的多路径块设备
 
-![](./assets/fault1.png)
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;其中，`ump-bdev-32c4e862-0bc8-4742-ae39-d3982ab4b28a`是设备名，其后缀为存储端设备的 uuid 。因为连接的是同一块 NVMe 硬盘，所以 uuid 都是相同的，我们会把具有相同 uuid 的 块设备聚合成一块。如果再通过 4 条路径连接一块**不同的存储端设备**，例如使用 SPDK 提供的 Linux AIO 封装一块 SCSI 硬盘，结果如下：
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;之后再使用 `fio` ，对这块 `nbd` 硬盘进行 IO 操作：
 
-![](./assets/fault2.png)
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;与此同时，在 `fio` 进行的期间，移除远程存储端 NVMe-oF 处这条路径的监听端口，即模拟这条路径故障的情形：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，另一个存储端设备的 4 条路径被聚合成为一个新的多路径块设备，其 uuid 与之前的多路径块设备有所不同。
 
-![](./assets/fault3.png)
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;综上所述，我们正确地实现了用户态软件的多路径聚合功能。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;此时 SPDK Vhost Target 会循环报错，之前运行的 `fio` 也被迫停止：
 
-![](./assets/fault4.png)
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;接下来，我们对单路径和多路径的速度进行测试，先按照[环境搭建 - 使用 tc 和 iptables 命令对端口限速](#_407-使用-tc-和-iptables-命令对端口限速)部分对每条路径都限速 100MBps，再分别使用原生的 SPDK Vhost Target 和注入了本项目多路径模块的 SPDK Vhost Target，将连接的设备挂载到 NBD 硬盘上，再使用 fio 工具 ，对这块 NBD 硬盘进行 IO 操作，得到如下测试结果：
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看出，原生的 SPDK Vhost Target 并不能容忍这种故障。
+```shell
+sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtime=60 -time_based=1 -filename=/dev/nbd0 -name="fio test" -iodepth=64 -write_bw_log=rw -write_lat_log=rw -write_iops_log=rw
+```
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;但如果使用注入了我们 `sump` 模块后的 SPDK Vhost Target，将聚合好的 `sump` 挂载到同样的 `nbd` 硬盘上：
 
-![](./assets/fault5.png)
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;之后再使用同样的 `fio` 配置，对这块 `nbd` 硬盘进行 IO 操作：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看出，在每条路径带宽受限的场景下，多路径的速度约为单路径速度的 4 倍，因为多路径软件聚合了 4 条路径。
 
-![](./assets/fault6.png)
+### 4.2 故障处理展示
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;同样，在 `fio` 进行的期间，移除远程存储端 NVMe-oF 处这条路径的监听端口：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;继续以[路径聚合展示](#_41-路径聚合展示)部分搭建的场景举例，如果直接使用原生的 SPDK Vhost Target，将连接的一条 IO 路径挂载到 NBD 硬盘上，再使用 fio 工具 ，对这块 NBD 硬盘进行 IO 操作：
 
-<!-- ![](./assets/fault7.png) -->
-![](./assets/fault3.png)
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;此时，我们的多路径软件依然可以正常运行， `fio` 也可以继续，只不过缺少了一条 `NVMe0n1` 对应的 IO 路径路径，这正是我们刚才模拟故障断开的连接：
 
-![](./assets/fault8.png)
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;与此同时，在 fio 进行的期间，按照[环境搭建 - 启动 NVMe over TCP 存储端](#_401-启动-nvme-over-tcp-存储端)部分的命令移除远程存储端这条路径的监听端口，即模拟这条路径故障的情形：
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;回看控制台输出，可以找到 `Nvme0n1` 这条路径故障消失处：
 
-![](./assets/fault9.png)
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由此可见，我们的多路径软件具有一定的故障容忍功能，这是原生 SPDK 组件所缺少的。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;此时 SPDK Vhost Target 会循环报错，之前运行的 fio 也被迫停止。可以看出，原生的 SPDK Vhost Target 只允许连接一条链路，无法处理单条链路故障。
 
-### 4.4 负载均衡展示
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;但如果使用注入了本项目多路径模块后的 SPDK Vhost Target，将聚合好的多路径块设备挂载到同样的 NBD 硬盘上，再使用同样的 fio 命令，对这块 NBD 硬盘进行 IO 操作：
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;继续以<a href="#/?id=_42-路径聚合展示">路径聚合展示</a>部分搭建的场景举例，通过劫持动态链接库，注入我们 `sump` 模块后启动 SPDK Vhost Target，将聚合好的 `sump` 挂载到同样的 `nbd` 硬盘上。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在挂载的过程中，就会涉及到一些下发 IO 的操作。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，4 条路径均成功被添加，且在 IO 的过程中，这 4 条路径是轮流被使用的：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;同样，在 fio 进行的期间，移除远程存储端处一条路径的监听端口：
 
-![](./assets/balance1.png)
+
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，此时我们的多路径软件依然能正常运行， fio 命令也可以继续，只不过缺少了一条 IO 路径，IO 速度有所降低。
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们计算了多路径模块中各条路径的速度和总平均速度，如下图所示：
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，当 path1 端口断开后，其 IO 速度降为 0 ，但其他路径可以正常下发 IO，只是总体速度有所下降；当 path1 端口重连后，其 IO 速度又回升为原来的速度，总体速度也恢复至原来的速度。
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由此可见，我们的多路径软件具有故障切换和故障恢复功能，可以保持 IO 的顺利进行，这是原生 SPDK 单路径设备难以做到的。
+
+### 4.3 负载均衡展示
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;继续以[路径聚合展示](#_41-路径聚合展示)部分搭建的场景举例，使用注入了本项目多路径模块后的 SPDK Vhost Target，在启动时指定不同的负载均衡算法，将聚合好的多路径块设备挂载到同样的 NBD 硬盘上，再使用 fio 命令，对这块 NBD 硬盘进行 IO 操作。
+
+按照[环境搭建 - 使用 tc 和 iptables 命令对端口限速](#_407-使用-tc-和-iptables-命令对端口限速)部分对 4 条路径分别限速为 1MBps、1MBps、100MBps 和 100MBps ，即总带宽为 202Mbps 。收集 IO 速度相关数据，得到不同负载均衡算法的测试结果：
+
+#### 4.3.1 Round Robin 算法
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定 Round Robin 负载均衡算法的启动命令为：
+
+```shell
+cd module/sump/scripts
+sudo ./vhost.sh -m robin
+```
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;总体 IO 速度为：
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的 IO 速度为：
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度远低于总带宽 202Mbps，有一半左右的 IO 堆积在慢速路径上，使得总体速度大幅下降。
+
+#### 4.3.2 随机算法
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定随机负载均衡算法的启动命令为：
+
+```shell
+cd module/sump/scripts
+sudo ./vhost.sh -m random
+```
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;总体 IO 速度为：
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的 IO 速度为：
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度远低于总带宽 202Mbps，有一半左右的 IO 堆积在慢速路径上，使得总体速度大幅下降。
+
+#### 4.3.3 哈希算法
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定哈希负载均衡算法的启动命令为：
+
+```shell
+cd module/sump/scripts
+sudo ./vhost.sh -m hash
+```
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;总体 IO 速度为：
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的 IO 速度为：
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度远低于总带宽 202Mbps，有一半左右的 IO 堆积在慢速路径上，使得总体速度大幅下降。
+
+#### 4.3.4 权重算法
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定权重负载均衡算法的启动命令为：
+
+```shell
+cd module/sump/scripts
+sudo ./vhost.sh -m weight -w 0.1 0.1 0.4 0.4
+```
+
+上述命令指定了较快链路的权重较高。
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;总体 IO 速度为：
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的 IO 速度为：
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度相较于前三种算法有所提升，但依然远低于总带宽 202Mbps，还是有较多 IO 堆积在慢速路径上，使得总体速度大幅下降。
+
+
+#### 4.3.5 最小平均时延算法
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定最小平均时延算法的启动命令为：
+
+```shell
+cd module/sump/scripts
+sudo ./vhost.sh -m time
+```
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;总体 IO 速度为：
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的 IO 速度为：
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度相较于前四种静态的负载均衡算法有所提升，
+
+#### 4.3.6 最快平均速度算法
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指最快平均速度算法的启动命令为：
+
+```shell
+cd module/sump/scripts
+sudo ./vhost.sh -m rate
+```
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;总体 IO 速度为：
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的 IO 速度为：
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度相较于前四种静态的负载均衡算法有所提升，
+
+#### 4.3.6 队列深度算法
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指队列深度算法算法的启动命令为：
+
+```shell
+cd module/sump/scripts
+sudo ./vhost.sh -m queue
+```
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;总体 IO 速度为：
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;各条路径分别的 IO 速度为：
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度相较于前面所有负载均衡算法有明显提升，
 
 ## 5 总结与反思
 
