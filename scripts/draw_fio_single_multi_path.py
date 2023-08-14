@@ -13,8 +13,8 @@ multi_time_list = []
 multi_value_list = []
 
 threshold = 3
-single_interval = 30
-multi_interval = 30
+single_interval = 40
+multi_interval = 160
 
 def average_data(x, y, interval):
     averaged_x = []
