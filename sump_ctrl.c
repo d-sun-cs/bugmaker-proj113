@@ -106,7 +106,7 @@ struct ump_bdev_iopath *ump_find_iopath_round_robin(struct ump_bdev_channel *ump
         if (iopath->available && idx == turn)
         {
             turn++;
-            // sump_printf("%s's IO channel is chosen\n", iopath->bdev->name);
+            sump_printf("%s's IO channel is chosen\n", iopath->bdev->name);
             return iopath;
         }
         else if (!(iopath->available) && idx == turn)
@@ -524,13 +524,11 @@ int ump_io_count_reset_fn()
 {
     static uint64_t pre = 0;
     uint64_t now = spdk_get_ticks();
-    printf("poller time：%lf\n", ((double)(now - pre) / spdk_get_ticks_hz()));
+    // printf("poller time：%lf\n", ((double)(now - pre) / spdk_get_ticks_hz()));
     pre = now;
     for (int i = 0; i < 4; i++)
     {
-// #ifdef DEBUG_OUT
         printf("path %d %ld KB\n", i, count[i]/1024);
-// #endif
     }
 
     // 定时重置路径状态，防止某些路径一直不被使用

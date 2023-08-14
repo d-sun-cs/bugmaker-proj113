@@ -33,7 +33,7 @@ h3 {
 
 <div style="text-align: center">
 
-![](./assets/fig1-SAN.png)
+<img src="assets/fig1-SAN.png" alt="" style="width:600px;" />
 
 </div>
 
@@ -90,13 +90,13 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在多路径 IO 中，**故障检测和恢复**是非常重要的。为了实现故障检测和切换，设备映射器子系统会定期检查路径的可用性，并在检测到故障时自动切换到备用路径。它还支持用户手动操作，允许管理员通过命令行工具或配置文件手动添加、删除或修改路径。这种自动切换可以通过多种方式实现，如基于路径状态的切换、基于故障事件的切换等。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Kiyoshi Ueda 等人 [<sup>1</sup>](#refer-anchor-1) 介绍了一种针对存储设备的多路径输入/输出（Multipath I/O）的解决方案。该解决方案通过将 Linux 内核当前的多路径层（dm-multipath）移到 I/O 调度器下方、硬件特定子系统上方的位置，以试图兼具高层和低层两种实现方式的优势。文章还描述了该解决方案对块、Device-mapper 和 SCSI 层的改变以及其对性能的影响。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Kiyoshi Ueda 等人 [<sup>1</sup>](#refer-anchor-1) 介绍了一种针对存储设备的多路径输入/输出（Multipath IO）的解决方案。该解决方案通过将 Linux 内核当前的多路径层（dm-multipath）移到 IO 调度器下方、硬件特定子系统上方的位置，以试图兼具高层和低层两种实现方式的优势。文章还描述了该解决方案对块、Device-mapper 和 SCSI 层的改变以及其对性能的影响。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Edward Goggin 等人 [<sup>3</sup>](#refer-anchor-3) 提供了关于 Linux 多路径功能的概述，介绍了当前基于设备映射器的多路径技术的能力，并描述了未来对于提升多路径技术的企业级需求。在考虑使用案例时，文章描述了内核多路径模块、用户模式多路径工具、hotplug 、udev 和 kpartx 组件等部分之间的交互。使用案例包括路径与逻辑单元重新配置、分区管理以及用于 active-active 和 active-passive 通用存储系统的路径故障转移。文章还描述了在高端存储上测试 MD 方案时所获得的经验教训。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Edward Goggin 等人 [<sup>3</sup>](#refer-anchor-3) 提供了关于 Linux 多路径功能的概述，介绍了当前基于设备映射器的多路径技术的能力，并描述了未来对于提升多路径技术的企业级需求。在考虑使用案例时，文章描述了内核多路径模块、hotplug 、udev 和 kpartx 组件等部分之间的交互。使用案例包括路径与逻辑单元重新配置、分区管理以及用于 active-active 和 active-passive 通用存储系统的路径故障转移。文章还描述了在高端存储上测试 MD 方案时所获得的经验教训。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Tesfamariam Michae 等人 [<sup>4</sup>](#refer-anchor-4) 介绍了在数据中心环境中，为了最小化停机时间和服务中断，IT 部门需要避免高可用系统中的单点故障。针对存储区域网络（SAN），管理员可以设置多个冗余数据路径（多路径）来连接服务器和存储系统，以防止硬件故障导致数据流中断。文章概述了 Linux 操作系统下的两个多路径I/O应用程序：设备映射多路径和 EMC PowerPath 软件，并对每个应用程序的优缺点进行了重点介绍。文章的主要内容包括多路径 I/O 的基本原理、不同存储系统处理路径的方式、使用设备映射进行多路径 I/O 的配置以及使用设备映射进行多路径 I/O 的设置过程。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Tesfamariam Michae 等人 [<sup>4</sup>](#refer-anchor-4) 介绍了在数据中心环境中，为了最小化停机时间和服务中断，IT 部门需要避免高可用系统中的单点故障。针对存储区域网络（SAN），管理员可以设置多个冗余数据路径（多路径）来连接服务器和存储系统，以防止硬件故障导致数据流中断。文章概述了 Linux 操作系统下的两个多路径IO应用程序：设备映射多路径和 EMC PowerPath 软件，并对每个应用程序的优缺点进行了重点介绍。文章的主要内容包括多路径 IO 的基本原理、不同存储系统处理路径的方式、使用设备映射进行多路径 IO 的配置以及使用设备映射进行多路径 IO 的设置过程。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;谭毓安等人 [<sup>5</sup>](#refer-anchor-5) 研究了 Linux 系统中多路径磁盘过滤驱动程序的设计和实现。驱动程序将物理磁盘的多路径封装为一个虚拟设备。虚拟设备的 I/O 请求转发到磁盘设备上执行，由路径选择算法将主机的负载均衡地分配到各路径上。当路径发生故障时，由驱动程序将失败的 I/O 请求切换到其它路径，屏蔽了路径故障。驱动程序利用多路径改善了主机的 I/O 性能，提高了系统的可用性。谭毓安等人 [<sup>6</sup>](#refer-anchor-6) 为了利用存储区域网络的冗余路径，在主机上加入驱动程序对逻辑单元（LUN）的输入/输出请求进行截获。在故障路径上的 I/O 请求失败后，由驱动程序在正常路径上重新执行。路径失败时 I/O 请求直接发送给 HBA 驱动程序，避免了磁盘驱动程序中的无效重试过程，缩短了故障切换时间。I/O 请求被分配到多条路径上，提高了主机的吞吐能力，缩短了 I/O 平均响应时间。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;谭毓安等人 [<sup>5</sup>](#refer-anchor-5) 研究了 Linux 系统中多路径磁盘过滤驱动程序的设计和实现。驱动程序将物理磁盘的多路径封装为一个虚拟设备。虚拟设备的 IO 请求转发到磁盘设备上执行，由路径选择算法将主机的负载均衡地分配到各路径上。当路径发生故障时，由驱动程序将失败的 IO 请求切换到其它路径，屏蔽了路径故障。驱动程序利用多路径改善了主机的 IO 性能，提高了系统的可用性。谭毓安等人 [<sup>6</sup>](#refer-anchor-6) 为了利用存储区域网络的冗余路径，在主机上加入驱动程序对逻辑单元（LUN）的输入/输出请求进行截获。在故障路径上的 IO 请求失败后，由驱动程序在正常路径上重新执行。路径失败时 IO 请求直接发送给 HBA 驱动程序，避免了磁盘驱动程序中的无效重试过程，缩短了故障切换时间。IO 请求被分配到多条路径上，提高了主机的吞吐能力，缩短了 IO 平均响应时间。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Michael Anderson 等人 [<sup>7</sup>](#refer-anchor-7) 在 Linux 2.5+ 的 SCSI 中间层提供了一种多路径支持的方法。通过在该层次上实现多路径支持，可以同时在较低层次实现资源使用减少、性能改善，并在较高层次实现设备独立能力。
 
@@ -104,13 +104,13 @@ h3 {
 
 #### 1.2.2 SPDK 技术
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SPDK（Storage Performance Development Kit） [<sup>8</sup>](#refer-anchor-8) 是一个由英特尔开源的技术项目，旨在提供高性能的存储系统开发工具。SPDK 的设计目标是最大限度地减少存储系统软件栈的开销，减少 I/O 路径中不必要的开销和复制操作，以实现更低的延迟和更高的吞吐量，充分利用现代存储设备的性能潜力。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SPDK（Storage Performance Development Kit） [<sup>8</sup>](#refer-anchor-8) 是一个由英特尔开源的技术项目，旨在提供高性能的存储系统开发工具。SPDK 的设计目标是最大限度地减少存储系统软件栈的开销，减少 IO 路径中不必要的开销和复制操作，以实现更低的延迟和更高的吞吐量，充分利用现代存储设备的性能潜力。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SPDK 的核心思想是将应用程序直接连接到存储设备，绕过操作系统内核和传统的 I/O 堆栈，以最大限度地减少数据传输的开销。这种直接访问的方式可以避免传统 I/O 路径中的上下文切换、复制和锁等开销，从而提高存储性能和降低延迟。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SPDK 的核心思想是将应用程序直接连接到存储设备，绕过操作系统内核和传统的 IO 堆栈，以最大限度地减少数据传输的开销。这种直接访问的方式可以避免传统 IO 路径中的上下文切换、复制和锁等开销，从而提高存储性能和降低延迟。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SPDK 主要由以下几个组件组成：
 
-- 用户态驱动程序：SPDK 提供了一组用户态驱动程序，允许应用程序直接与存储设备进行交互，绕过传统的内核态驱动程序。这种方式避免了用户态和内核态之间的上下文切换，从而提高了 I/O 处理的效率。
+- 用户态驱动程序：SPDK 提供了一组用户态驱动程序，允许应用程序直接与存储设备进行交互，绕过传统的内核态驱动程序。这种方式避免了用户态和内核态之间的上下文切换，从而提高了 IO 处理的效率。
 
 - 网络通信库：SPDK 包含了高性能的网络通信库，用于在存储系统中进行高效的数据传输。这些库实现了零拷贝技术，通过将数据从存储设备直接发送到网络，避免了数据的多次复制，提高了传输效率。
 
@@ -120,9 +120,9 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Ziye Yang 等人 [<sup>8</sup>](#refer-anchor-8) 首次提出了 SPDK ，通过将必要的驱动程序移动到用户空间并在轮询模式而非中断模式下运行，实现了高性能，消除了内核上下文切换和中断处理的开销，并提供了无锁资源访问。与 SPDK 集成后，可以在这些快速存储设备上构建性能竞争力的存储应用程序。在实验中，SPDK 中的每个 CPU 核心的 NVMe 设备驱动程序的 IOPS 比内核 NVMe 驱动程序提高了约 6 倍至 10 倍。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Ziye Yang 等人 [<sup>9</sup>](#refer-anchor-9) 提出了一种名为 SPDK-vhost-NVMe 的 I/O 服务目标，该目标依赖于用户空间 NVMe 驱动程序，并与虚拟化监控程序合作，加速虚拟机内的 NVMe I/O 操作。通过该方法，可以消除不必要的虚拟机退出（VM_Exit）开销，并缩减主机操作系统中的 I/O 执行堆栈，从而改善客户操作系统中存储 I/O 的性能。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Ziye Yang 等人 [<sup>9</sup>](#refer-anchor-9) 提出了一种名为 SPDK-vhost-NVMe 的 IO 服务目标，该目标依赖于用户空间 NVMe 驱动程序，并与虚拟化监控程序合作，加速虚拟机内的 NVMe IO 操作。通过该方法，可以消除不必要的虚拟机退出（VM_Exit）开销，并缩减主机操作系统中的 IO 执行堆栈，从而改善客户操作系统中存储 IO 的性能。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Junli He 等人 [<sup>10</sup>](#refer-anchor-10) 针对 OpenStack 云平台中虚拟机存在的长存储 I/O 路径、低 IOPS（每秒输入/输出次数）和高延迟等问题，提出了一种基于 SPDK 的存储性能加速方案。该方案通过挂载 SPDK 类型的云硬盘，将虚拟化层的后端驱动程序卸载到用户态，使用轮询机制替代中断机制，并使用无锁队列来缩短 I/O 路径、降低上下文切换频率和减少内存拷贝。实验结果显示，与挂载常规云硬盘的虚拟机相比，使用这种加速方案的虚拟机的读取 IOPS 和写入 IOPS 分别增加了 32.75% 和 549.02% ，读取带宽和写入带宽分别增加了 40.73% 和 35.18% ，读取延迟和写入延迟分别减少了 32% 和 18.81% 。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Junli He 等人 [<sup>10</sup>](#refer-anchor-10) 针对 OpenStack 云平台中虚拟机存在的长存储 IO 路径、低 IOPS（每秒输入/输出次数）和高延迟等问题，提出了一种基于 SPDK 的存储性能加速方案。该方案通过挂载 SPDK 类型的云硬盘，将虚拟化层的后端驱动程序卸载到用户态，使用轮询机制替代中断机制，并使用无锁队列来缩短 IO 路径、降低上下文切换频率和减少内存拷贝。实验结果显示，与挂载常规云硬盘的虚拟机相比，使用这种加速方案的虚拟机的读取 IOPS 和写入 IOPS 分别增加了 32.75% 和 549.02% ，读取带宽和写入带宽分别增加了 40.73% 和 35.18% ，读取延迟和写入延迟分别减少了 32% 和 18.81% 。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Yeohyeon Park 等人 [<sup>11</sup>](#refer-anchor-11) 利用 SPDK 设计了一个网络键值存储（network key-value store），该存储具有键值接口，完全避免了操作系统文件系统的软件层开销，并允许客户端通过计算机网络访问<key, value>元组，就像访问本地键值存储一样。研究还揭示了该存储的实现可行性。
 
@@ -140,7 +140,7 @@ h3 {
 
 - Target（目标设备）：Target 是存储设备或存储服务器，它响应 Initiator 发送的 iSCSI 连接请求，并提供存储资源。Initiator可以访问 Target 上的存储资源，如磁盘分区或卷。
 
-- Portal（端口）：Portal 是用于建立 iSCSI 连接的网络地址。一个 Portal 可以包含 IP 地址和端口号。Initiator 通过连接到 Target 的 Portal 来建立通信通道，然后进行 SCSI 命令的传输。
+- Portal（入口）：Portal 是用于建立 iSCSI 连接的网络地址。一个 Portal 可以包含 IP 地址和端口号。Initiator 通过连接到 Target 的 Portal 来建立通信通道，然后进行 SCSI 命令的传输。
 
 2. NVMe-oF 协议
 
@@ -208,6 +208,8 @@ h3 {
 
 ### 2.2 总体设计架构
 
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;本项目完全在 SPDK 框架下实现。所以，在对我们的**总体设计架构**进行呈现之前，有必要先对 SPDK 的应用、SPDK 中的块设备（即 bdev 层）进行简单介绍。
+
 - SPDK 应用的介绍
 
   - 存储协议应用
@@ -226,29 +228,30 @@ h3 {
 
 <div style="text-align: center">图4 SPDK 存储架构</div>
 
-- bdev层介绍
+- bdev 层介绍
 
-  - bdev的概念
+  - bdev 的概念
 
-    如图4所示，SPDK中的块设备（bdev）是一种用户态的存储抽象层，它可以让用户通过统一的接口访问不同类型的存储设备，如NVMe SSD、RAMDisk、Ceph RBD等，使用户无需关心底层的存储协议和细节，提高存储性能和效率。同时，块设备还支持可插拔的模块化设计，用户可以根据需要加载不同的bdev模块，或者自定义自己的bdev模块，增加了灵活性和扩展性。
+    如图4所示，SPDK 中的块设备（bdev）是一种用户态的存储抽象层，它可以让用户通过统一的接口访问不同类型的存储设备，如 NVMe SSD、RAMDisk、Ceph RBD 等，使用户无需关心底层的存储协议和细节，提高存储性能和效率。同时，块设备还支持可插拔的模块化设计，用户可以根据需要加载不同的 bdev 模块，或者自定义自己的 bdev 模块，增加了灵活性和扩展性。
 
   - 路径注册
 
-    bdev层管理着各类型存储设备，不同类型的存储设备在注册时，均需访问到bdev层进行注册，例如在进行设备多路径连接时，bdev层会根据存储设备的来源（如ip地址和端口）将设备的路径抽象为一个块设备，并据此实现各种设备配置及IO操作。
+    bdev 层管理着各类型存储设备，不同类型的存储设备在注册时，均需访问到 bdev 层进行注册，例如在进行设备多路径连接时，bdev 层会根据存储设备的来源（如 ip 地址和端口）将设备的路径抽象为一个块设备，并据此实现各种设备配置及 IO 操作。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;因此，为了实现多路径软件，我们需要基于bdev层，对设备的多条路径进行组织与管理。如图5所示，本项目以劫持SPDK动态链接库的函数（如设备注册）为基础，在数据面上实现**冗余路径聚合**，保证数据流通，进而可以在控制面上根据 IO 返回情况，动态调整数据面路径，实现**故障处理**与**负载均衡**。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;因此，为了实现多路径软件，我们需要基于 bdev 层，对设备的多条路径进行组织与管理。如图5所示，本项目以劫持 SPDK 动态链接库的函数（如设备注册）为基础，在数据面上实现**冗余路径聚合**，保证数据流通，进而可以在控制面上根据 IO 返回情况，动态调整数据面路径，实现**故障处理**与**负载均衡**。
 
 <div style="text-align: center">
 
-![](./assets/fig5-sump_arch.png)
+<!-- ![](./assets/fig5-sump_arch.png) -->
+<img src="assets/fig5-sump_arch.png" alt="" style="zoom:80%;" />
 
 </div>
 
 <div style="text-align: center">图5 <code>sump</code> 总体设计架构</div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在**实现基础**部分，我们劫持了原生的 `spdk_bdev_register` 函数，并替换了 `spdk_bdev_fn_table` 回调函数。只有劫持了 SPDK 库函数，我们的主要代码才能开始运行，我们封装的回调才能被注册。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在**实现基础**部分，我们劫持了原生的设备注册函数 `spdk_bdev_register` [<sup>3.4</sup>](#_34-注册模块) ，并替换了 `spdk_bdev_fn_table` [<sup>3.5</sup>](#_35-io-操作模块) 。只有劫持了 SPDK 库函数，我们的主要代码才能开始运行，我们封装的回调才能被注册。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;随后，程序跳转至我们的主要代码处开始执行。我们遵循常见的软件架构设计模式，将主要代码拆分为了**数据层面**和**控制层面**，以实现清晰的职责分离。这一设计策略有助于提升代码的可维护性、可扩展性、可组织性。在**数据层面**，我们完成路径聚合、冗余屏蔽的功能，将来自同一 LUN 的多个 bdev 合并成一个，只呈现合并后的结果，隐藏掉多余的 bdev 。在**控制层面**，我们完成故障处理、负载均衡的功能，设计了故障切换（failover）和故障恢复（failback）的处理方案，并探究了各式各样的**静态负载均衡算法**（轮询、随机、加权、哈希）、**动态负载均衡算法**（service_time、queue_length、average_rate）的性能表现。我们通过接口 `bdev_io_completion_cb` 来处理块设备 IO 请求完成时的情况，当 IO 请求成功时，执行正常的完成回调处理，当 IO 请求失败时，进行故障处理，并重新提交请求。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;随后，程序跳转至我们的主要代码处开始执行。我们遵循常见的软件架构设计模式，将主要代码拆分为了**数据层面**和**控制层面**，以实现清晰的职责分离。这一设计策略有助于提升代码的可维护性、可扩展性、可组织性。在**数据层面**，我们完成路径聚合、冗余屏蔽的功能，将来自同一 LUN 的多个 bdev 合并成一个，只呈现合并后的结果，隐藏掉多余的 bdev 。在**控制层面**，我们完成故障处理、负载均衡的功能，设计了故障切换（failover）和故障恢复（failback）的处理方案，并探究了各式各样的**静态负载均衡算法**（轮询、随机、加权、哈希）、**动态负载均衡算法**（service_time、queue_length、average_rate）的性能表现。我们通过接口 `ump_bdev_io_completion_cb` [<sup>3.6.1</sup>](#_361-回调函数) 来处理块设备 IO 请求完成时的情况，当 IO 请求成功时，执行正常的完成回调处理，当 IO 请求失败时，进行故障处理，并重新提交请求。
 
 ### 2.3 路径聚合与冗余屏蔽功能设计
 
@@ -256,13 +259,13 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在对多个块设备（即 IO 路径）进行组织时，我们参考 SPDK 框架进行设计，使用了 `TAILQ` 数据结构。`TAILQ` 是包含各个块设备元素的双向链表，用途广泛，可支持高效的插入与删除。我们通过全局唯一的 uuid 编号来尝试获取已注册的多路径块设备 `mbdev` ，从而识别出冗余的块设备。如果已经存在具有相同 uuid 的 `mbdev` ，则将该 `bdev` 添加到 `mbdev` 的列表中；如果不存在，则调用 `ump_bdev_construct` 函数构造一个新的多路径块设备。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`ump_bdev_construct` 函数用于构造一个新的多路径块设备 `mbdev` 。在这个函数中，它首先初始化了一个存储块设备的 `TAILQ` 链表 `spdk_bdev_list` ，然后将当前的 `bdev` 添加到这个链表中。接着，它通过 `spdk_io_device_register` 函数将 `mbdev` 注册为一个 I/O 设备，以便在后续的 I/O 操作中进行回调。最后，通过 `real_spdk_bdev_register` 函数将底层的实际块设备 `bdev` 注册。`ump_bdev_add_bdev` 函数用于将来自同一物理磁盘的冗余块设备 `bdev` 加入到同一多路径块设备 `mbdev` 的链表中。这个函数的逻辑很简单，只是将新的 `bdev` 添加到 `mbdev` 的块设备列表中。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`ump_bdev_construct` 函数用于构造一个新的多路径块设备 `mbdev` 。在这个函数中，它首先初始化了一个存储块设备的 `TAILQ` 链表 `spdk_bdev_list` ，然后将当前的 `bdev` 添加到这个链表中。接着，它通过 `spdk_io_device_register` 函数将 `mbdev` 注册为一个 IO 设备，以便在后续的 IO 操作中进行回调。最后，通过 `real_spdk_bdev_register` 函数将底层的实际块设备 `bdev` 注册。`ump_bdev_add_bdev` 函数用于将来自同一物理磁盘的冗余块设备 `bdev` 加入到同一多路径块设备 `mbdev` 的链表中。这个函数的逻辑很简单，只是将新的 `bdev` 添加到 `mbdev` 的块设备列表中。
 
 ### 2.4 故障处理功能设计
 
 #### 2.4.1 failover 设计
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;设计故障切换（failover）的功能，就是要在检测到 IO 失败后会将路径设置为不可用，并重新提交 IO 请求。在这个过程中，需要使用 `ump_bdev_find_iopath` 函数**基于系统当前的负载均衡策略**获取 IO 路径。该函数只会从可用路径中挑选一条并返回，确保在故障切换过程中，只有已知为正常工作状态的路径才会被选中用来处理重新提交的 IO 请求。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;设计故障切换（failover）的功能，就是要在检测到 IO 失败后会将路径设置为不可用，并重新提交 IO 请求。在这个过程中，需要使用 `ump_bdev_find_iopath` [<sup>3.7</sup>](#_37-负载均衡) 函数**基于系统当前的负载均衡策略**获取 IO 路径。该函数只会从可用路径中挑选一条并返回，确保在故障切换过程中，只有已知为正常工作状态的路径才会被选中用来处理重新提交的 IO 请求。
 
 #### 2.4.2 failback 设计
 
@@ -299,13 +302,13 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;基于以上考虑，我们将动态负载均衡算法分为三个模块实现（如图6）：
 
-- 路径选择模块。根据读写类型，遍历从当前设备的所有可用路径，选出最优的路径（平均时延最小/队列深度最低/平均速度最快）。
-- 更新模块。当读写完成时，根据读写类型，更新路径状态（平均时延/队列深度/平均速度）。
-- 重置模块。每隔一定时间（如1s），重置各条路径状态。
+- 路径选择模块：根据读写类型，遍历从当前设备的所有可用路径，选出最优的路径（平均时延最小/队列深度最低/平均速度最快）。
+- 更新模块：当读写完成时，根据读写类型，更新路径状态（平均时延/队列深度/平均速度）。
+- 重置模块：每隔一定时间（如1s），重置各条路径状态。
 
 <div style="text-align: center">
 
-![](./assets/fig6-dynamic_load_balance_design.png)
+<img src="assets/fig6-dynamic_load_balance_design.png" alt="" style="zoom:50%;" />
 
 </div>
 
@@ -317,7 +320,7 @@ h3 {
 
 #### 3.1.1 线程模型
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SPDK 线程模型是基于无锁异步编程原则设计，其主要包括 reactor 、thread 和 poller 三个概念。如图6所示，我们以两个 CPU 物理核为例，阐述 SPDK 的线程机制。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SPDK 线程模型是基于无锁异步编程原则设计，其主要包括 reactor 、thread 和 poller 三个概念。如图7所示，我们以两个 CPU 物理核为例，阐述 SPDK 的线程机制。
 
 - reactor 是运行在 CPU 上的线程，与一个物理核绑定，负责处理事件、轮询协程、执行回调函数等，reactor 直接可以通过 event 无锁队列来传递消息，实现异步调用。
 - thread 是 SPDK 抽象出来的线程，由 reactor 创建和销毁，可以在不同的 reactor 之间迁移，其也有一个无锁队列，用于接收其他 thread 发送过来的消息，实现协程间通信。
@@ -369,7 +372,7 @@ h3 {
 
 <div style="text-align: center">
 
-![](assets/fig9-IO_stack.png)
+<img src="assets/fig9-IO_stack.png" alt="" style="zoom:50%;" />
 
 </div>
 
@@ -385,7 +388,8 @@ h3 {
 
 <div style="text-align: center">
 
-![](./assets/fig10-general_framework.png)
+<!-- ![](./assets/fig10-general_framework.png) -->
+<img src="assets/fig10-general_framework.png" alt="" style="zoom:67%;" />
 
 </div>
 
@@ -416,7 +420,7 @@ h3 {
 
 <div style="text-align: center">
 
-![](./assets/fig12-device_organization_pattern.png)
+<img src="assets/fig12-device_organization_pattern.png" alt="" style="zoom:67%;" />
 
 </div>
 
@@ -433,7 +437,7 @@ h3 {
   - 主要功能：用于表示多路径聚合后的设备；
   - 主要字段：
     - bdev：原本的spdk_bdev结构体，用于保存聚合后的设备的各项属性；
-    - spdk_list_bdev：一个尾队列，用于组织uuid相同的所有设备；
+    - spdk_bdev_list：一个尾队列，用于组织uuid相同的所有设备；
     - tailq：TAILQ成员，用于实现尾队列；
 - ump_bdev_manage:
   - 主要功能：用于组织被聚合后的所有设备；
@@ -442,11 +446,11 @@ h3 {
 
 #### 3.3.2 路径组织模式
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图13所示，一个聚合后的 mbdev 设备的所有 io 路径是通过一个尾队列来组织的，当提交I/O请求时，系统会从中选取一条路径用于实现。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图13所示，一个聚合后的 mbdev 设备的所有 io 路径是通过一个尾队列来组织的，当提交IO请求时，系统会从中选取一条路径用于实现。
 
 <div style="text-align: center">
 
-![](./assets/fig13-path_organization_pattern.png)
+<img src="assets/fig13-path_organization_pattern.png" alt="" style="zoom:67%;" />
 
 </div>
 
@@ -457,11 +461,13 @@ h3 {
 - ump_bdev_iopath:
   - 主要功能：用于表示ump_bdev逻辑路径结构；
   - 主要字段：
-    - io_channel：原本的spdk_io_channel结构体，表示用于访问I/O设备的线程通道；
+    - io_channel：原本的spdk_io_channel结构体，表示用于访问IO设备的线程通道；
     - bdev：原本的spdk_bdev结构体指针；
     - tailq：TAILQ成员，用于实现尾队列；
     - available：标志路径是否可用；
     - io_incomplete：未完成任务数（用于实现负载均衡）；
+    - io_read_queue：读操作IO信息队列（用于实现负载均衡）;
+    - io_write_queue：写操作IO信息队列（用于实现负载均衡）;
 - ump_bdev_channel:
   - 主要功能：用于组织一个ump_bdev设备的路径；
   - 主要字段：
@@ -490,46 +496,35 @@ h3 {
 
   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图14所示，函数**首先**会判断是否已劫持到真正的spdk_bdev_register函数，如果没有则进行劫持；**接着**进行错误检测，判断劫持到的函数是否为空；**然后**调用**函数get_ump_bdev_by_uuid**获取聚合后的设备mbdev（ump_bdev结构体），**若mdev为空**，则调用**函数ump_bdev_construct**进行构造，**否则**调用**函数ump_bdev_add_bdev**将设备（新路径）添加到mbdev的尾队列spdk_list_bdev中。
 
-- 代码：
+- 关键代码：
 
   ```c
   int spdk_bdev_register(struct spdk_bdev *bdev)
   {
-      sump_printf("successfully hijack function <spdk_bdev_register> of shared objects\n");
       int rc;
       struct ump_bdev *mbdev = NULL;
   
       if (real_spdk_bdev_register == NULL)
       {
-          ump_init();
+          // 初始化（劫持动态库）
+          ump_init(); 
       }
   
-      if (real_spdk_bdev_register == NULL)
-      {
-          fprintf(stderr, "ump init failed\n");
-          return -1;
-      }
-  
+      // 获取uuid
       mbdev = get_ump_bdev_by_uuid(&bdev->uuid); // uuid是全局唯一的
   
       char uuid_str[SPDK_UUID_STRING_LEN] = {0};
       spdk_uuid_fmt_lower(uuid_str, sizeof(uuid_str), &bdev->uuid);
-      sump_printf("uuid of the new bdev: %s\n", uuid_str);
-      sump_printf("name of the new bdev: %s\n", bdev->name);
   
       if (mbdev == NULL)
       {
+          // 构造设备
           rc = ump_bdev_construct(bdev);
       }
       else
-      {
+      { 
+          // 添加设备
           rc = ump_bdev_add_bdev(mbdev, bdev);
-      }
-  
-      if (rc != 0)
-      {
-          fprintf(stderr, "ump bdev construct failed.\n");
-          return rc;
       }
   
       return 0;
@@ -575,15 +570,17 @@ h3 {
 
       <div style="text-align: center">
 
-     ![](./assets/fig15-ump_bdev_construct.png)
+     <!-- ![](./assets/fig15-ump_bdev_construct.png) -->
+     <img src="assets/fig15-ump_bdev_construct.png" alt="" style="zoom:50%;" />
+     
 
       </div>
 
       <div style="text-align: center">图15 <code>ump_bdev_construct</code> 主要流程</div>
 
-     &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如上图所示，**首先**为ump_spdk设备mbdev分配空间，并将bdev的属性复制过来，**接着**将新的函数表**umplib_fn_table**（将在IO操作模块介绍）赋值给mbdev->bdev.fn_table，以方便按照自己的逻辑实现I/O操作，**然后**初始化mbdev的spdk_bdev_list尾队列并将bdev加入，**最后**注册mbdev对应的io_device，并将mbdev添加到全局变量尾队列**ump_bdev_manage**中。
+     &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如上图所示，**首先**为ump_spdk设备mbdev分配空间，并将bdev的属性复制过来，**接着**将新的函数表**umplib_fn_table** [<sup>3.4.1</sup>](#_341-函数表) 赋值给mbdev->bdev.fn_table，以方便按照自己的逻辑实现IO操作，**然后**初始化mbdev的spdk_bdev_list尾队列并将bdev加入，**最后**注册mbdev对应的io_device，并将mbdev添加到全局变量尾队列**ump_bdev_manage**中。
 
-   - 代码：
+   - 关键代码：
 
      ```c
      static int ump_bdev_construct(struct spdk_bdev *bdev)
@@ -594,11 +591,6 @@ h3 {
          int rc;
      
          mbdev = calloc(1, sizeof(struct ump_bdev));
-         if (mbdev == NULL)
-         {
-             fprintf(stderr, "calloc for ump_bdev failed.\n");
-             return -1;
-         }
      
          /* mbdev copy attr from spdk bdev */
          spdk_uuid_fmt_lower(uuid_str, sizeof(uuid_str), &bdev->uuid); // (小写转换)
@@ -607,20 +599,20 @@ h3 {
          mbdev->bdev.product_name = strdup(bdev->product_name);
          mbdev->bdev.write_cache = bdev->write_cache;
          mbdev->bdev.blocklen = bdev->blocklen;
-         mbdev->bdev.phys_blocklen = bdev->phys_blocklen; // sd
+         mbdev->bdev.phys_blocklen = bdev->phys_blocklen;
          mbdev->bdev.blockcnt = bdev->blockcnt;
-         mbdev->bdev.split_on_write_unit = bdev->split_on_write_unit; // sd
+         mbdev->bdev.split_on_write_unit = bdev->split_on_write_unit;
          mbdev->bdev.write_unit_size = bdev->write_unit_size;
          mbdev->bdev.acwu = bdev->acwu;
          mbdev->bdev.required_alignment = bdev->required_alignment;
          mbdev->bdev.split_on_optimal_io_boundary = bdev->split_on_optimal_io_boundary;
          mbdev->bdev.optimal_io_boundary = bdev->optimal_io_boundary;
-         mbdev->bdev.max_segment_size = bdev->max_segment_size; // sd
-         mbdev->bdev.max_num_segments = bdev->max_num_segments; // sd
-         mbdev->bdev.max_unmap = bdev->max_unmap; // sd
-         mbdev->bdev.max_unmap_segments = bdev->max_unmap_segments; // sd
-         mbdev->bdev.max_write_zeroes = bdev->max_write_zeroes; // sd
-         mbdev->bdev.max_copy = bdev->max_copy; // sd
+         mbdev->bdev.max_segment_size = bdev->max_segment_size;
+         mbdev->bdev.max_num_segments = bdev->max_num_segments;
+         mbdev->bdev.max_unmap = bdev->max_unmap;
+         mbdev->bdev.max_unmap_segments = bdev->max_unmap_segments;
+         mbdev->bdev.max_write_zeroes = bdev->max_write_zeroes;
+         mbdev->bdev.max_copy = bdev->max_copy;
          mbdev->bdev.uuid = bdev->uuid;
          mbdev->bdev.md_len = bdev->md_len;
          mbdev->bdev.md_interleave = bdev->md_interleave;
@@ -632,24 +624,21 @@ h3 {
          mbdev->bdev.max_open_zones = bdev->max_open_zones;
          mbdev->bdev.optimal_open_zones = bdev->optimal_open_zones;
          mbdev->bdev.media_events = bdev->media_events;
-         mbdev->bdev.reset_io_drain_timeout = bdev->reset_io_drain_timeout; // sd
-         mbdev->bdev.module = bdev->module; // sd
-         mbdev->bdev.fn_table = &umplib_fn_table; // 这点很重要，将回调函数截取
+         mbdev->bdev.reset_io_drain_timeout = bdev->reset_io_drain_timeout;
+         mbdev->bdev.module = bdev->module;
+         // 劫持函数操作表
+         mbdev->bdev.fn_table = &umplib_fn_table; 
          mbdev->bdev.internal = bdev->internal; //sd
      
          // 初始化当前mbdev的bdev队列
          TAILQ_INIT(&mbdev->spdk_bdev_list);
          list_bdev = calloc(1, sizeof(struct spdk_list_bdev));
-         if (list_bdev == NULL)
-         {
-             rc = -1;
-             goto err;
-         }
+
          list_bdev->bdev = bdev;
          // bdev加入当前mbdev的bdev队列
          TAILQ_INSERT_TAIL(&mbdev->spdk_bdev_list, list_bdev, tailq);
      
-         /* register mbdev io_device */
+         /* 注册 mbdev io_device */
          spdk_io_device_register(mbdev, ump_bdev_channel_create_cb, ump_bdev_channel_destroy_cb,
                                  sizeof(struct ump_bdev_channel), mbdev->bdev.name);
      
@@ -658,25 +647,7 @@ h3 {
          // 将当前mbdev加入mbdev队列
          TAILQ_INSERT_TAIL(&ump_bdev_manage.ump_bdev_list, mbdev, tailq);
          rc = real_spdk_bdev_register(&mbdev->bdev);
-         if (rc != 0)
-         {
-             fprintf(stderr, "register mbdev(%s) failed.\n", mbdev->bdev.name);
-             goto err;
-         }
-     
-         sump_printf("create new mbdev(%s) success.\n", mbdev->bdev.name);
-     
          return 0;
-     
-     err:
-         if (list_bdev)
-         {
-             free(list_bdev);
-         }
-         free(mbdev->bdev.name);
-         free(mbdev->bdev.product_name);
-         free(mbdev);
-         return rc;
      }
      ```
 
@@ -688,23 +659,17 @@ h3 {
 
    - 返回值：0表示成功，其它表示失败
 
-   - 代码：
+   - 关键代码：
 
      ```c
      static int ump_bdev_add_bdev(struct ump_bdev *mbdev, struct spdk_bdev *bdev)
      {
          // 带链表的bdev
          struct spdk_list_bdev *list_bdev = NULL;
-     
          list_bdev = calloc(1, sizeof(struct spdk_list_bdev));
-         if (list_bdev == NULL)
-         {
-             fprintf(stderr, "failed calloc for list_bdev.\n");
-             return -1;
-         }
          list_bdev->bdev = bdev;
+         // 添加路径（设备）
          TAILQ_INSERT_TAIL(&mbdev->spdk_bdev_list, list_bdev, tailq);
-         sump_printf("mbdev(%s) add new bdev success.\n", mbdev->bdev.name);
      
          return 0;
      }
@@ -712,9 +677,9 @@ h3 {
 
      
 
-### 3.5 I/O 操作模块
+### 3.5 IO 操作模块
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;spdk中的块设备后端的函数表（spdk_bdev结构体的fn_table成员）提供了一组允许与后端通信的API，其中主要的读/写API是通过submit_request来实现的。因此，为了截取I/O请求，以自己的逻辑实现路径下发，进而实现路径选择和I/O加速等功能。正如 [3.2 代码框架](#anchor-321) 中的实现框架所示，我们实现了自己的函数表umplib_fn_table，并在设备构造时将其赋值给spdk_bdev结构体的fn_table成员。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;spdk中的块设备后端的函数表（spdk_bdev结构体的fn_table成员）提供了一组允许与后端通信的API，其中主要的读/写API是通过submit_request来实现的。因此，为了截取IO请求，以自己的逻辑实现路径下发，进而实现路径选择和IO加速等功能。正如 [3.2 代码框架](#anchor-321) 中的实现框架所示，我们实现了自己的函数表umplib_fn_table，并在设备构造时将其赋值给spdk_bdev结构体的fn_table成员。
 
 #### 3.4.1 函数表
 
@@ -735,31 +700,31 @@ h3 {
 - 各函数主要功能
 
   - destruct：销毁后端块设备对象
-  - submit_request：处理I/O请求
-  - io_type_supported：检查块设备是否支持某一指定的I/O类型
-  - get_io_channel：从特定设备为调用线程获取一条I/O通道
+  - submit_request：处理IO请求
+  - io_type_supported：检查块设备是否支持某一指定的IO类型
+  - get_io_channel：从特定设备为调用线程获取一条IO通道
   - dump_info_json：将特定驱动程序的信息输出到JSON流（可选）
   - write_config_json：将特定bdev的RPC配置输出到JSON流（可选）
-  - get_spin_time：获取每个I/O通道的spin时间（以微秒为单位，可选）
+  - get_spin_time：获取每个IO通道的spin时间（以微秒为单位，可选）
 
 <div id="anchor-352"></div>
 
 #### 3.5.2 参数传递
 
-为了实现I/O的异步操作，减少等待时间，我们需要在I/O请求完成时，调用回调函数进行下一步处理，在这个过程中有一些变量需要进行保存传递。为此我们声明了ump_bdev_io_completion_ctx结构体，用于封装上下文，保存必要信息，并将其作为参数传递给回调函数。该结构体各参数如下：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为了实现IO的异步操作，减少等待时间，我们需要在IO请求完成时，调用回调函数进行下一步处理，在这个过程中有一些变量需要进行保存传递。为此我们声明了ump_bdev_io_completion_ctx结构体，用于封装上下文，保存必要信息，并将其作为参数传递给回调函数。该结构体各参数如下：
 
-- ch：一个spdk_io_channel结构体指针，表示用于访问I/O设备的线程通道
-- bdev_io：一个spdk_bdev_io结构体指针，封装了块设备I/O的信息
+- ch：一个spdk_io_channel结构体指针，表示用于访问IO设备的线程通道
+- bdev_io：一个spdk_bdev_io结构体指针，封装了块设备IO的信息
 - real_caller_ctx：指针类型，指向真正的回调函数参数
-- real_completion_cb：真正的块设备I/O完成后的回调函数
+- real_completion_cb：真正的块设备IO完成后的回调函数
 
 <div id="anchor-353"></div>
 
 #### 3.5.3 IO请求
 
-在函数表各函数中，对我们最重要的是IO请求提交接口submit_request，即我们实现的ump_bdev_submit_request函数
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在函数表各函数中，对我们最重要的是IO请求提交接口submit_request，即我们实现的ump_bdev_submit_request函数
 
-- 函数功能：处理I/O请求
+- 函数功能：处理IO请求
 
 - 输入参数：spdk_io_channel结构体指针ch、spdk_bdev_io指针bdev_io
 
@@ -775,9 +740,9 @@ h3 {
 
   <div style="text-align: center"> 图16 IO 请求主要流程 </div>
 
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图16所示，函数**首先**为ump_bdev_io_completion_ctx结构体**ump_completion_ctx**分配空间并填充各字段，**接着**将回调函数设置为**ump_bdev_io_completion_cb**，将上下文参数设置为ump_completion_ctx，再调用函数spdk_io_channel_get_ctx获取对应的ump_dev_channel，调用函数spdk_io_channel_get_io_device获取ump_dev，最后调用函数**ump_bdev_find_iopath**获取I/O路径，并调用真正函数表中submit_request函数，处理I/O请求。
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图16所示，函数**首先**为ump_bdev_io_completion_ctx结构体**ump_completion_ctx**分配空间并填充各字段，**接着**将回调函数设置为**ump_bdev_io_completion_cb**，将上下文参数设置为ump_completion_ctx，再调用函数spdk_io_channel_get_ctx获取对应的ump_dev_channel，调用函数spdk_io_channel_get_io_device获取ump_dev，最后调用函数**ump_bdev_find_iopath**获取IO路径，并调用真正函数表中submit_request函数，处理IO请求。
 
-- 代码：
+- 关键代码：
 
   ```c
   static void ump_bdev_submit_request(struct spdk_io_channel *ch, struct spdk_bdev_io *bdev_io)
@@ -787,38 +752,25 @@ h3 {
       struct spdk_bdev *bdev = NULL;
       struct ump_bdev *mbdev = NULL;
       struct ump_bdev_io_completion_ctx *ump_completion_ctx = NULL;
-  
-      sump_printf("ump_bdev_submit_request\n");
-      /* 替换io完成的回调，方便对返回的io处理 */
+
+      
       ump_completion_ctx = calloc(1, sizeof(struct ump_bdev_io_completion_ctx));
-      if (ump_completion_ctx == NULL)
-      {
-          fprintf(stderr, "calloc for ump_completion_ctx failed.\n");
-          goto err;
-      }
+      // 构造参数
       ump_completion_ctx->real_caller_ctx = bdev_io->internal.caller_ctx;
       ump_completion_ctx->real_completion_cb = bdev_io->internal.cb;
       ump_completion_ctx->ch = ch;
-      bdev_io->internal.cb = ump_bdev_io_completion_cb;
+      // 替换io完成的回调，方便对返回的io处理 
+      bdev_io->internal.cb = ump_bdev_io_completion_cb;   
       bdev_io->internal.caller_ctx = ump_completion_ctx;
   
       ump_channel = spdk_io_channel_get_ctx(ch);
       mbdev = spdk_io_channel_get_io_device(ch);
-  
+      // 获取IO路径
       iopath = ump_bdev_find_iopath(ump_channel);
-      if (iopath == NULL)
-      {
-          fprintf(stderr, "mbdev(%s) don't has any iopath.\n", mbdev->bdev.name);
-          goto err;
-      }
   
       bdev = iopath->bdev;
-      sump_printf("before bdev->fn_table->submit_request\n");
+      // 提交IO请求
       bdev->fn_table->submit_request(iopath->io_channel, bdev_io);
-      sump_printf("after bdev->fn_table->submit_request\n");
-  
-  err:
-      return;
   }
   ```
 
@@ -828,9 +780,9 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;正如 [3.5.3 IO 请求](#anchor-353) 中所示，我们将 IO 请求完成的回调函数定义为 `ump_bdev_io_completion_cb` ，为实现故障处理，我们需要在回调函数中根据返回状态，判断 IO 是否成功完成，若 IO 失败，需进一步实现故障切换，并注册一个 poller 来实现故障恢复。下面详细介绍 `ump_bdev_io_completion_cb` 函数。
 
-- 函数功能：I/O请求完成的回调函数，进行路径状态的更新。I/O请求成功时，执行真正的回调函数；失败时进行故障处理，如故障切换等等。
+- 函数功能：IO请求完成的回调函数，进行路径状态的更新。IO请求成功时，执行真正的回调函数；失败时进行故障处理，如故障切换等等。
 
-- 输入参数：一个spdk_bdev_io结构体指针bdev_io、指示请求是否成功的布尔值success、回调函数参数cb_arg（[3.5.2 参数传递](#anchor-352)）
+- 输入参数：一个spdk_bdev_io结构体指针bdev_io、指示请求是否成功的布尔值success、回调函数参数cb_arg[<sup>3.5.2</sup>](#anchor-352)
 
 - 返回值：无
 
@@ -844,7 +796,7 @@ h3 {
 
   <div style="text-align: center">图17 IO 回调函数流程</div>
 
-- 代码：
+- 关键代码：
 
   ```c
   void ump_bdev_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, void *cb_arg)
@@ -854,11 +806,9 @@ h3 {
   
       if (success)
       {
-  #ifdef TIME
-          update_io_time(iopath, bdev_io);                                            // 负载均衡算法：server-time
-  #elif QUEUE
-          iopath->io_incomplete--;                                                    // 负载均衡算法：queue-length
-  #endif
+          // 负载均衡算法：更新模块
+          update_io_time(iopath, bdev_io);                                            
+
           // 调用上层回调函数
           completion_ctx->real_completion_cb(bdev_io, success, completion_ctx->real_caller_ctx);
           free(completion_ctx);
@@ -866,7 +816,6 @@ h3 {
       else
       {
           /* 失败io处理 */
-          sump_printf("io complete failed.\n");
           struct spdk_io_channel *ch = completion_ctx->ch;
           struct ump_bdev_iopath *iopath = completion_ctx->iopath;
           struct ump_bdev_channel *ump_channel = spdk_io_channel_get_ctx(ch);
@@ -887,27 +836,28 @@ h3 {
 
 #### 3.6.2 故障切换与故障恢复
 
-##### 3.6.2.1 故障切换
+##### (1) 故障切换
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;实现故障切换（failover）的功能，就是要让系统能够及时检测出可能发生的路径故障，并将数据传输切换到备用路径上。为了完成这一点，需要在 fn_table（与后端通信的 API ）的 IO 请求函数中，将回调函数设置为我们自己实现的函数。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们在结构体 `struct ump_bdev_iopath` 中添加新成员 `bool available` ，用于标志路径是否可用。在函数 `ump_bdev_channel_create_cb` 中，当检测到路径增加时，我们把 `iopath->available` 的值初始化为 `true` 。在函数 `ump_bdev_io_completion_cb` 中，当检测到 IO 失败时，我们把 `iopath->available` 的值设置为 `false` ，并重新发出 IO 请求（在 IO 请求函数中会重新选择路径）。为了避免系统继续使用故障路径进行数据传输，我们对 IO 请求函数 `ump_bdev_submit_request` 进行修改，让其在查找 `iopath` 时，只查找 `iopath->available` 为 `true` 的路径。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们在结构体 `struct ump_bdev_iopath` 中添加新成员 `bool available` ，用于标志路径是否可用。在函数 `ump_bdev_channel_create_cb` 中，当检测到路径增加时，我们把 `iopath->available` 的值初始化为 `true` 。在函数 `ump_bdev_io_completion_cb` 中，当检测到 IO 失败时，我们把 `iopath->available` 的值设置为 `false` ，并重新发出 IO 请求（在 IO 请求函数中会重新选择路径）。而在进行路径选择时，程序只查找 `iopath->available` 为 `true` 的路径。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;值得注意的是，当 IO 请求失败时，`ump_bdev_channel` 和 `nvme_bdev_channel` 指针的值会重合，为了避免 `ump_bdev_channel` 的成员被错误修改，需要预先在 `ump_bdev_channel` 中填充 `nvme_bdev_channel` 的成员。
 
-##### 3.6.2.2 故障恢复
+##### (2) 故障恢复
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;从3.6.1 ump_bdev_io_completion_cb函数可知，IO失败后系统会利用SPDK中的轮询机制注册一个`poller`函数，每隔一定时间（如1s）下发IO，根据结果判断路径是否已经恢复。该功能的实现函数为`ump_failback`，对应的`poller`函数为`ump_failback_io_fn`，下发IO的结果回调函数为`ump_failback_io_completion_cb`，具体流程如图18所示。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;从[3.6.1 回调函数](#_361-回调函数)可知，IO失败后系统会利用SPDK中的轮询机制注册一个`poller`函数，每隔一定时间（如1s）下发IO，根据结果判断路径是否已经恢复。该功能的实现函数为`ump_failback`，对应的`poller`函数为`ump_failback_io_fn`，下发IO的结果回调函数为`ump_failback_io_completion_cb`，具体流程如图18所示。
 
 <div style="text-align: center">
 
-![](./assets/fig18-failback.png)
+<!-- ![](./assets/fig18-failback.png) -->
+<img src="assets/fig18-failback.png" alt="" style="zoom:50%;" />
 
 </div>
 
 <div style="text-align: center">图18 failback 具体流程</div>
 
-##### 3.6.2.3 代码实现
+##### (3) 代码实现
 
 ```c
 void ump_failback(struct ump_bdev_iopath *iopath, struct spdk_bdev_io *bdev_io)
@@ -916,14 +866,14 @@ void ump_failback(struct ump_bdev_iopath *iopath, struct spdk_bdev_io *bdev_io)
         return;
     iopath->reconnecting = true;
 
-    sump_printf("ump_failback! bdev name:%s\n", iopath->bdev->name);
     struct ump_failback_ctx *ump_failback_ctx = malloc(sizeof(struct ump_failback_ctx));
 
     ump_failback_ctx->bdev_io = malloc(sizeof(struct spdk_bdev_io));
     memcpy(ump_failback_ctx->bdev_io, bdev_io, sizeof(struct spdk_bdev_io));
     
     ump_failback_ctx->iopath = iopath;
-    iopath->reconnect_poller = spdk_poller_register_named(ump_failback_io_fn, (void *)ump_failback_ctx, 1000000, "failback"); // 每1000000微秒调用函数ump_failback_io_fn试一下是否已经重连
+    // 每1000000微秒调用函数ump_failback_io_fn试一下是否已经重连
+    iopath->reconnect_poller = spdk_poller_register_named(ump_failback_io_fn, (void *)ump_failback_ctx, 1000000, "failback"); 
     return;
 }
 
@@ -933,11 +883,11 @@ int ump_failback_io_fn(void *arg1)
     struct ump_bdev_iopath *iopath = ump_failback_ctx->iopath;
     struct spdk_bdev_io *bdev_io = ump_failback_ctx->bdev_io;
 
-    sump_printf("ump_failback_io_fn! bdev name:%s\n", iopath->bdev->name);
+    // 设置回调函数
     bdev_io->internal.cb = ump_failback_io_completion_cb;
     bdev_io->internal.caller_ctx = ump_failback_ctx;
 
-    /* 提交I/O请求 */
+    // 提交IO请求 
     iopath->bdev->fn_table->submit_request(iopath->io_channel, bdev_io);
 
     return 0;
@@ -948,12 +898,10 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
     struct ump_failback_ctx *ump_failback_ctx = cb_arg;
     if (success)
     {
-        sump_printf("io reconnect success.\n");
-        ump_failback_ctx->iopath->available = true;
-		// 重连成功则终止poller
-        struct spdk_poller *poller;
+        // 重连成功则重置路径
+        ump_iopath_init(ump_failback_ctx->iopath);
+        // 终止poller
         spdk_poller_pause(ump_failback_ctx->iopath->reconnect_poller);
-
         free(bdev_io);
         free(ump_failback_ctx);
     }
@@ -963,25 +911,19 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
 ### 3.7 负载均衡
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由[3.5.3 IO请求](#anchor-353)可知，IO请求函数会调用**ump_bdev_find_iopath**函数获取I/O路径。我们在该函数聚合多种路径选择算法，可根据用户选择指定特定算法。下面进一步解析**ump_bdev_find_iopath**函数。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由[3.5.3 IO请求](#anchor-353)可知，IO请求函数会调用**ump_bdev_find_iopath**函数获取IO路径。我们在该函数聚合多种路径选择算法，可根据用户选择指定特定算法。下面进一步解析**ump_bdev_find_iopath**函数。
 
-- 函数功能：根据用户指定的负载均衡算法，从ump_channel中寻找一条I/O路径。
+- 函数功能：根据用户指定的负载均衡算法，从ump_channel中寻找一条可用的IO路径。
 
-- 输入参数：ump_bdev_channel结构体指针ump_channel、spdk_bdev_io结构体指针bdev_io(封装了本次I/O的相关信息)。
+- 输入参数：ump_bdev_channel结构体指针ump_channel、spdk_bdev_io结构体指针bdev_io(封装了本次IO的相关信息)。
 
 - 返回值：ump_channel中无路径则返回NULL，否则返回找到的路径，即ump_bdev_iopath结构体指针。
 
-- 代码：
+- 关键代码：
 
   ```c
   struct ump_bdev_iopath *ump_bdev_find_iopath(struct ump_bdev_channel *ump_channel, struct spdk_bdev_io *bdev_io)
   {
-      if (TAILQ_EMPTY(&ump_channel->iopath_list))
-      {
-          sump_printf("TAILQ_EMPTY\n");
-          return NULL;
-      }
-  
       struct ump_bdev_iopath *iopath;
   #ifdef TIME
       iopath = ump_find_iopath_service_time(ump_channel, bdev_io);
@@ -1002,14 +944,13 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
   #else
       iopath = ump_find_iopath_round_robin(ump_channel);
   #endif
-      sump_printf("%s's IO channel is chosen\n", iopath->bdev->name);
       return iopath;
   }
   ```
 
 #### 3.7.1 静态负载均衡
 
-##### 3.7.1.1 round_robin
+##### (1) round_robin
 
 - 实现函数：ump_find_iopath_round_robin
 
@@ -1036,7 +977,7 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
   }
   ```
 
-##### 3.7.1.2 random
+##### (2) random
 
 - 实现函数：ump_find_iopath_random
 
@@ -1060,7 +1001,7 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
   }
   ```
 
-##### 3.7.1.3 weight
+##### (3) weight
 
 - 实现函数：ump_find_iopath_random_weight_static
 
@@ -1086,7 +1027,7 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
   }
   ```
 
-##### 3.7.1.4 hash
+##### (4) hash
 
 - 实现函数：ump_find_iopath_hash
 
@@ -1111,7 +1052,7 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;正如[2.5.2 动态负载均衡设计](#anchor-252)所示，动态负载均衡的各算法主要分为3个模块实现，下面详细介绍一下不同负载均衡算法在各模块的实现。
 
-##### 3.7.2.1 路径选择模块
+##### (1) 路径选择模块
 
 - service_time算法
 
@@ -1140,7 +1081,7 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
   - 实现函数：ump_find_iopath_queue_length
   - 主要流程：遍历所有路径，找出未完成任务数最少的路径并返回
 
-##### 3.7.2.2 更新模块
+##### (2) 更新模块
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;当IO完成时，我们首先将未完成IO数减1。其次，我们可以得到IO完成时间和IO大小，我们将二者封装成一个结构体（`io_queue_ele`），并将其保存到一个队列（`io_queue`）中。队列保存了过去一段时间各个IO的完成情况，据此我们可以计算过去一段时间的平均时延和平均速度并实时更新，进而帮助我们进行路径选择。
 
@@ -1171,13 +1112,14 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
   <div style="text-align: center">
 
-  ![](./assets/fig20-load_balancing_update.png)
+  <!-- ![](./assets/fig20-load_balancing_update.png) -->
+  <img src="assets/fig20-load_balancing_update.png" alt="" style="zoom:50%;" />
 
   </div>
 
   <div style="text-align: center">图20 动态负载均衡更新模块流程</div>
 
-##### 3.7.2.3 重置模块
+##### (3) 重置模块
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为了防止某些路径一直不被使用，我们基于SPDK的轮询机制，注册了一个poller，用于实现各路径状态重置。
 
@@ -1213,6 +1155,7 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 - [故障处理展示](#_42-故障处理展示)
 - [负载均衡展示](#_43-负载均衡展示)
 - [与内核态多路径对比展示](#_44-与内核态多路径对比展示)
+- [对接 QEMU 虚拟机展示](#_45-对接-QEMU-虚拟机展示)
 
 ### 4.0 环境搭建
 
@@ -1481,7 +1424,7 @@ sudo module/sump/scripts/port_limit.sh 1 1 100 100
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以查看创建好的 NVMe-oF 子系统：
 
-
+<img src="assets/聚合1.png" width="50%" />
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;这里配置了 4 个监听端口，也就是说，主机端可以与存储存储端建立**4 条 IO 路径**远程连接
 
@@ -1489,27 +1432,26 @@ sudo module/sump/scripts/port_limit.sh 1 1 100 100
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如果直接启动原生 SPDK Vhost Target，并尝试连接通过多条链路与存储端同一设备连接，结果如下：
 
-
-
+<img src="assets/聚合2.png" width="50%" />
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，当检测到 uuid 相同时，即检测到同一设备的多条存储链路时，SPDK Vhost Target 的原生机制会报错，不允许多路径的建立。这说明原生的 SPDK 是**不支持通用多路径**功能的。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;而通过劫持动态链接库，注入我们多路径模块后启动 SPDK Vhost Target，再连接这 4 条 IO 路径，并查询现存块设备，结果如下：
 
-
+<img src="assets/聚合3.png" width="50%" />
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，这次 4 条链接均连接成功，且查询结果只显示**聚合成功的一个块设备**，即本项目模块开发的多路径块设备
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;其中，`ump-bdev-32c4e862-0bc8-4742-ae39-d3982ab4b28a`是设备名，其后缀为存储端设备的 uuid 。因为连接的是同一块 NVMe 硬盘，所以 uuid 都是相同的，我们会把具有相同 uuid 的 块设备聚合成一块。如果再通过 4 条路径连接一块**不同的存储端设备**，例如使用 SPDK 提供的 Linux AIO 封装一块 SCSI 硬盘，结果如下：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;其中，`ump-bdev-5d34762c-0695-46e0-b19f-477b3b001e23`是设备名，其后缀为存储端设备的 uuid 。因为连接的是同一块 NVMe 硬盘，所以 uuid 都是相同的，我们会把具有相同 uuid 的 块设备聚合成一块。如果再通过 4 条路径连接一块**不同的存储端设备**，例如使用 SPDK 提供的 Linux AIO 封装一块 SCSI 硬盘，结果如下：
 
-
+<img src="assets/聚合4.png" width="50%" />
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，另一个存储端设备的 4 条路径被聚合成为一个新的多路径块设备，其 uuid 与之前的多路径块设备有所不同。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;综上所述，我们正确地实现了用户态软件的多路径聚合功能。
 
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;接下来，我们对单路径和多路径的速度进行测试，先按照[环境搭建 - 使用 tc 和 iptables 命令对端口限速](#_407-使用-tc-和-iptables-命令对端口限速)部分对每条路径都限速 100MBps，再分别使用原生的 SPDK Vhost Target 和注入了本项目多路径模块的 SPDK Vhost Target，将连接的设备挂载到 NBD 硬盘上，再使用 fio 工具 ，对这块 NBD 硬盘进行 IO 操作，得到如下测试结果：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;接下来，我们对单路径和多路径的速度进行测试，先按照[环境搭建 - 使用 tc 和 iptables 命令对端口限速](#_407-使用-tc-和-iptables-命令对端口限速)部分对每条路径都限速 10MBps，再分别使用原生的 SPDK Vhost Target 和注入了本项目多路径模块的 SPDK Vhost Target，将连接的设备挂载到 NBD 硬盘上，再使用 fio 工具 ，对这块 NBD 硬盘进行 IO 操作，得到如下测试结果：
 
 ```shell
 sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtime=60 -time_based=1 -filename=/dev/nbd0 -name="fio test" -iodepth=64 -write_bw_log=rw -write_lat_log=rw -write_iops_log=rw
@@ -1523,23 +1465,29 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;继续以[路径聚合展示](#_41-路径聚合展示)部分搭建的场景举例，如果直接使用原生的 SPDK Vhost Target，将连接的一条 IO 路径挂载到 NBD 硬盘上，再使用 fio 工具 ，对这块 NBD 硬盘进行 IO 操作：
 
-
+<img src="assets/故障1.png" width="50%" />
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;与此同时，在 fio 进行的期间，按照[环境搭建 - 启动 NVMe over TCP 存储端](#_401-启动-nvme-over-tcp-存储端)部分的命令移除远程存储端这条路径的监听端口，即模拟这条路径故障的情形：
 
-
+<img src="assets/故障2.png" width="50%" />
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;此时 SPDK Vhost Target 会循环报错，之前运行的 fio 也被迫停止。可以看出，原生的 SPDK Vhost Target 只允许连接一条链路，无法处理单条链路故障。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;但如果使用注入了本项目多路径模块后的 SPDK Vhost Target，将聚合好的多路径块设备挂载到同样的 NBD 硬盘上，再使用同样的 fio 命令，对这块 NBD 硬盘进行 IO 操作：
 
-
+<img src="assets/故障3.png" width="50%" />
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;同样，在 fio 进行的期间，移除远程存储端处一条路径的监听端口：
 
+<img src="assets/故障4.png" width="50%" />
 
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，此时我们的多路径软件依然能正常运行， fio 命令也可以继续，只不过缺少了一条 IO 路径，IO 速度有所降低。这说明我们成功实现了**故障切换功能**。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，此时我们的多路径软件依然能正常运行， fio 命令也可以继续，只不过缺少了一条 IO 路径，IO 速度有所降低。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;一段时间后，将先前移除的端口重新添加回来：
+
+<img src="assets/故障5.png" width="50%" />
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，IO 速度又回升为原来的速度，这说明我们成功实现了**故障恢复功能**。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们计算了多路径模块中各条路径的速度和总平均速度，如下图所示：
 
@@ -1703,21 +1651,38 @@ sudo ./vhost.sh -m queue
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，总体速度相较于前面所有负载均衡算法有明显提升，
 
+### 4.4 与内核态多路径对比展示
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;首先按照[环境搭建 - 启动 SPDK iSCSI Target 存储端](#_402-启动-spdk-iscsi-target-存储端)部分配置好 SPDK iSCSI 存储端，然后按照[环境搭建 - _403-启动-spdk-vhost-target-主机端](#_403-启动-spdk-vhost-target-主机端)部分连接 SPDK iSCSI 存储端，按照[环境搭建 - 使用 tc 和 iptables 命令对端口限速](#_407-使用-tc-和-iptables-命令对端口限速)部分对 4 条路径分别限速为 10MBps、10MBps、500MBps 和 500MBps ，即总带宽为 1020MBps ，将聚合好的多路径块设备挂载到 NBD 硬盘上，再使用如下 fio 命令，对这块 NBD 硬盘进行 IO 操作：
+
+使用如下命令，在本机开启纯内核态的 iSCSI 服务，并开启内核多路径软件：
+
+可以看到，内核多路径软件正常工作，聚合出 /dev/mapper/mpathb 多路径磁盘。使用同样配置的 fio 命令，对这块多路径磁盘进行 IO 操作：
+
+收集上述测试数据，结果如下图所示：
+
+可以看到
+
+### 4.5 对接 QEMU 虚拟机展示
+
 ## 5 总结与反思
 
 ### 5.1 项目难点
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;，SPDK 多路径软件实施的主要难点在于，对于 SPDK 构架以及相关思想的理解，重点在于理清 SPDK 下发 IO、处理 IO、响应 IO、返回 IO 的一系列流程，还需要学习好其中涉及到的 `bdev`、`io_channel`、`io_device` 等等数据结构，要对其进行灵活的使用，也要处理好在 IO 传递过程中的各种上下文，保证必要 IO 数据信息的正确流动，从而能更好地处理 IO，将多路径软件更灵活更方便地嵌入到 SPDK 框架中。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; SPDK 多路径软件实施的主要难点在于，对于 SPDK 构架以及相关思想的理解，重点在于理清 SPDK 下发 IO、处理 IO、响应 IO、返回 IO 的一系列流程，还需要学习好其中涉及到的 `bdev`、`io_channel`、`io_device` 等等数据结构，要对其进行灵活的使用，也要处理好在 IO 传递过程中的各种上下文，保证必要 IO 数据信息的正确流动，从而能更好地处理 IO，将多路径软件更灵活更方便地嵌入到 SPDK 框架中。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为更好地发挥多路径软件的优势，我们深入理解了 SPDK 对于 IO 的封装，寻找其中可以优化利用的部分，同时进一步理解内核多路径软件的技术重点，将其合理地迁移到云计算虚拟化的场景下，让用户态多路径软件更加具有可用性。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为更好地发挥多路径软件的优势，我们深入理解了 SPDK 对于 IO 的封装，寻找到了其中可以优化利用的部分，同时进一步理解内核多路径软件的技术重点，将其合理地迁移到云计算虚拟化的场景下，让用户态多路径软件更加具有可用性。
 
-### 5.2 创新性
+### 5.2 先进性和创新性
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+- 基于 SPDK 用户态驱动，开发出之前未有过的用户态多路径软件，极大提高了虚拟化场景下存储区域网络的 IO 性能，实现“从零到一”、“从无到有”的巨大突破；
+- 采用零侵入式开发，通过劫持动态链接库的方式，为 SPDK 动态地扩展一个模块，而不修改SPDK源码；
+- 采用多种负载均衡算法，能够有效应对各链路状态不稳定的问题，提高 IO 性能；
 
-- 基于 SPDK 用户态驱动，开发出之前未有过的用户态多路径软件
+### 5.3 不足与改进
 
-### 5.3 先进性
+- 可进一步进行参数优化，如动态负载均衡算法中重置模块的间隔时间、平均时延和平均速度的跨度等；
+- 由于资金和设备等问题，无法构建大型存储区域网络进行测试；
 
 ## 6 主要参考文献及出处
 

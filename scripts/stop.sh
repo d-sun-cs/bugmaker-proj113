@@ -15,7 +15,7 @@ kill_all()
 
 kill_all "vhost"
 
-# kill_all "nvmf_tgt"
+kill_all "nvmf_tgt"
 
 # kill_all "iscsi_tgt"
 
