@@ -13,7 +13,7 @@ random_path =  "./res/多路径负载均衡1-1-100-100MBps限速/随机/rw_bw.1.
 paths = [hash_path, min_latency_path, max_speed_path, weight_path, round_robin_path, queue_length_path, random_path]
 names = ["hash", "min-latency", "max-speed", "weight", "round-robin", "queue-length", "random"]
 
-res_filename = "average_res.log"
+res_filename = "./res/average_res.log"
 
 with open(res_filename, "w") as res_file:
 
