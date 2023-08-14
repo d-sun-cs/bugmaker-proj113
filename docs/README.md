@@ -223,6 +223,7 @@ h3 {
 ![](./assets/fig4-SPDK_arch.png)
 
 </div>
+
 <div style="text-align: center">图4 SPDK 存储架构</div>
 
 - bdev层介绍
