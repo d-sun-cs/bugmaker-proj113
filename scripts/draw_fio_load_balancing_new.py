@@ -8,6 +8,7 @@ round_robin_path = "./res/多路径负载均衡1-1-100-100MBps限速/轮询/读-
 queue_length_path = "./res/多路径负载均衡1-1-100-100MBps限速/队列深度/读-写-单位MiBps"
 random_path =  "./res/多路径负载均衡1-1-100-100MBps限速/随机/读-写-单位KiBps"
 
+paths = [hash_path, min_latency_path, max_speed_path, weight_path, round_robin_path, queue_length_path, random_path]
 is_KiBps = [1, 0, 0, 1, 1, 0, 1]
 colors = ['b', 'g', 'r', 'c', 'm', 'y', 'k']
 labels = ["hash", "min-latency", "max-speed", "weight", "round-robin", "queue-length", "random"]
@@ -19,6 +20,16 @@ for index, filename in enumerate(paths):
     with open(filename, "r") as file:
         lines = file.readlines()
         for line in lines:
-            data = line.strip().split(", ")
-            time = int(data[0])
-            value = int(data[1])
+            data = line.strip().split(",")
+            value = (float(data[0]) + float(data[1])) / 2
+            if is_KiBps[index] == 1:
+                values.append(value / 1024)
+            else:
+                values.append(value)
+    plt.plot(list(range(len(values))), values, label=labels[index], color=colors[index])
+
+plt.xlabel('Time (s)')
+plt.ylabel('Bandwidth (MBps)')
+plt.legend()
+plt.title('1-1-100-100MBps-load-balancing')
+plt.savefig("./pic/多路径负载均衡1-1-100-100MBps限速.png")
