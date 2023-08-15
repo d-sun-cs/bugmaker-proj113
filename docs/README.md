@@ -180,11 +180,11 @@ h3 {
 
 </div>
 
-<div style="text-align: center">图5 SPDK 存储架构 [<sup>8</sup>](#refer-anchor-8) </div>
+<div style="text-align: center">图5 SPDK 存储架构</div>
 
 - bdev 的概念
 
-  如图5所示，SPDK 中的块设备（bdev）是一种用户态的**存储抽象**层，它可以让用户通过统一的接口访问不同类型的**存储设备**，如 NVMe SSD、RAM Disk、Ceph RBD 、Linux AIO 等，使用户无需关心底层的存储协议和细节，提高存储性能和效率。同时，块设备还支持可插拔的模块化设计，用户可以根据需要加载不同的 bdev 模块，或者自定义自己的 bdev 模块，增加了灵活性和扩展性。
+  如图5  所示，SPDK 中的块设备（bdev）是一种用户态的**存储抽象**层，它可以让用户通过统一的接口访问不同类型的**存储设备**，如 NVMe SSD、RAM Disk、Ceph RBD 、Linux AIO 等，使用户无需关心底层的存储协议和细节，提高存储性能和效率。同时，块设备还支持可插拔的模块化设计，用户可以根据需要加载不同的 bdev 模块，或者自定义自己的 bdev 模块，增加了灵活性和扩展性。
 
 - 路径注册
 
