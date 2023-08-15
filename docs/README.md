@@ -1079,6 +1079,7 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 - queue_length算法
 
   - 实现函数：ump_find_iopath_queue_length
+  - 关键思路：
   - 主要流程：遍历所有路径，找出未完成任务数最少的路径并返回
 
 ##### (2) 路径状态更新模块
