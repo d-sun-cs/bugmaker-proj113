@@ -191,7 +191,7 @@ h3 {
 
 ### 2.1 设计目标
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;本项目基于 SPDK 框架，在**虚拟化场景**下构建**用户态** IO 多路径软件，为 SPDK 架构下的系统提供**更可靠、更安全**的数据传输服务。本项目通过劫持动态链接库的方式，在无侵入、不修改 SPDK 原本代码的基础上，为 SPDK 扩展一个用户态多路径组件，这个模块依然运行在用户态下，拦截 SPDK 原生组件创建的远程 IO 路径，并将其统一管理，聚合成一条高效可靠的路径，再提供给 SPDK 原生模块，让其像使用原生 IO 路径一样的方式使用这条聚合多路径。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;本项目基于 SPDK 框架，在**虚拟化场景**下构建**用户态** IO 多路径软件，为 SPDK 架构下的系统提供**更可靠、更安全**的数据传输服务。本项目通过劫持动态链接库的方式，在**无侵入、不修改 SPDK 原本代码**的基础上，为 SPDK 扩展一个用户态多路径组件，这个模块依然运行在用户态下，拦截 SPDK 原生组件创建的远程 IO 路径，并将其统一管理，聚合成一条高效可靠的路径，再提供给 SPDK 原生模块，让其像使用原生 IO 路径一样的方式使用这条聚合多路径。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;具体而言，本项目致力于达成以下目标：
 
@@ -242,7 +242,6 @@ h3 {
 
 <div style="text-align: center">
 
-<!-- ![](./assets/fig5-sump_arch.png) -->
 <img src="assets/fig5-sump_arch.png" alt="" style="zoom:80%;" />
 
 </div>
@@ -303,8 +302,8 @@ h3 {
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;基于以上考虑，我们将动态负载均衡算法分为三个模块实现（如图6）：
 
 - 路径选择模块：根据读写类型，遍历从当前设备的所有可用路径，选出最优的路径（平均时延最小/队列深度最低/平均速度最快）。
-- 更新模块：当读写完成时，根据读写类型，更新路径状态（平均时延/队列深度/平均速度）。
-- 重置模块：每隔一定时间（如1s），重置各条路径状态。
+- 路径状态更新模块：当读写完成时，根据读写类型，更新路径状态（平均时延/队列深度/平均速度）。
+- 路径状态重置模块：每隔一定时间（如1s），重置各条路径状态。
 
 <div style="text-align: center">
 
@@ -388,7 +387,6 @@ h3 {
 
 <div style="text-align: center">
 
-<!-- ![](./assets/fig10-general_framework.png) -->
 <img src="assets/fig10-general_framework.png" alt="" style="zoom:67%;" />
 
 </div>
@@ -572,9 +570,7 @@ h3 {
 
       <div style="text-align: center">
 
-     <!-- ![](./assets/fig15-ump_bdev_construct.png) -->
      <img src="assets/fig15-ump_bdev_construct.png" alt="" style="zoom:50%;" />
-     
 
       </div>
 
@@ -852,7 +848,6 @@ h3 {
 
 <div style="text-align: center">
 
-<!-- ![](./assets/fig18-failback.png) -->
 <img src="assets/fig18-failback.png" alt="" style="zoom:50%;" />
 
 </div>
@@ -1115,7 +1110,6 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
   <div style="text-align: center">
 
-  <!-- ![](./assets/fig20-load_balancing_update.png) -->
   <img src="assets/fig20-load_balancing_update.png" alt="" style="zoom:50%;" />
 
   </div>
@@ -1825,7 +1819,7 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 - 采用**零侵入式开发**，通过劫持动态链接库的方式，为 SPDK 动态地扩展一个模块，而不修改SPDK源码；
 - 完成了赛题的**全部基础要求和进阶要求**，支持**冗余屏蔽**、**故障处理**，实现了多种多样的**静态负载均衡算法**和**动态负载均衡算法**，有效应对各链路状态不稳定的问题，提高 IO 性能。
 
-### 5.3 不足与改进
+### 5.3 不足与未来改进方向
 
 - 可进一步进行参数优化，如动态负载均衡算法中重置模块的间隔时间、平均时延和平均速度的跨度等；
 - 由于资金和设备等问题，无法构建大型存储区域网络进行测试；
