@@ -98,27 +98,27 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;2017 年，Intel 公司开发了**用户态存储驱动**套件（Storage Performance Development Kit，SPDK） [<sup>8</sup>](#refer-anchor-8) ，通过在**用户态**下的**无锁**和**轮询**机制，实现高性能 IO 。SPDK 能够让虚拟机的 IO 请求不再经由主机发出，而是通过用户态软件 SPDK Vhost Target 来处理虚拟机的 IO ，直接从虚拟机出发将 IO 交付给驱动层。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图2所示，在存储结点，可以使用 SPDK NVMe-oF Target 提供远程的 IO 功能，在计算结点，可以使用 QEMU 以及 SPDK Vhost Target 为虚拟机处理 IO，其中 SPDK Vhost Target 既作为半虚拟化 QEMU 进行磁盘 IO 的后端，又负责连接远程存储结点的 SPDK NVMe-oF Target，从而**绕开主机内核**，大为缩短 IO 路径。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图3所示，在存储结点，可以使用 SPDK NVMe-oF Target 提供远程的 IO 功能，在计算结点，可以使用 QEMU 以及 SPDK Vhost Target 为虚拟机处理 IO，其中 SPDK Vhost Target 既作为半虚拟化 QEMU 进行磁盘 IO 的后端，又负责连接远程存储结点的 SPDK NVMe-oF Target，从而**绕开主机内核**，大为缩短 IO 路径。
 
 <div style="text-align: center">
 
-![](./assets/fig2-mp1.png)
+![](./assets/fig3-mp1.png)
 
 </div>
 
-<div style="text-align: center">图2 无多路径功能的 SPDK 原生 Vhost Target</div>
+<div style="text-align: center">图3 无多路径功能的 SPDK 原生 Vhost Target</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;然而，**现阶段工业界还非常缺乏用户态下的 IO 多路径软件**。这就意味着，相比于内核态驱动，用户态驱动的 SPDK 虽然可以使用 vhost-user 协议缩短虚拟机的 IO 路径、提高闪存读写效率，但其不再经过主机内核，没有**内核通用多路径功能**的支持。这会导致系统容易出现 IO 路径选择不当、IO 分配不均和单条路径故障导致 IO 彻底断开等问题。
 
 <div style="text-align: center">
 
-![](./assets/fig3-mp2.png)
+![](./assets/fig4-mp2.png)
 
 </div>
 
-<div style="text-align: center">图3 引入 SUMP 后的 SPDK 多路径</div>
+<div style="text-align: center">图4 引入 SUMP 后的 SPDK 多路径</div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;基于以上背景，本项目开发了一套 SPDK 用户态 IO 多路径软件 SUMP (SPDK-USERSPACE-MULTI-PATH) ，在虚拟化场景下为 SAN 提供高效、可靠、稳定的使用体验。如图3所示，SUMP 借鉴了 Linux 内核的多路径方案，在虚拟化云计算场景下管理多条 IO 路径，从而既能利用 SPDK 用户态驱动提高 IO 效率，又能通过多路径软件管理提高 IO 路径的可用性和可靠性。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;基于以上背景，本项目开发了一套 SPDK 用户态 IO 多路径软件 SUMP (SPDK-USERSPACE-MULTI-PATH) ，在虚拟化场景下为 SAN 提供高效、可靠、稳定的使用体验。如图4所示，SUMP 借鉴了 Linux 内核的多路径方案，在虚拟化云计算场景下管理多条 IO 路径，从而既能利用 SPDK 用户态驱动提高 IO 效率，又能通过多路径软件管理提高 IO 路径的可用性和可靠性。
 
 ### 1.2 研究现状调研
 
@@ -176,15 +176,15 @@ h3 {
 
 <div style="text-align: center">
 
-![](./assets/fig4-SPDK_arch.png)
+![](./assets/fig5-SPDK_arch.png)
 
 </div>
 
-<div style="text-align: center">图4 SPDK 存储架构</div>
+<div style="text-align: center">图5 SPDK 存储架构</div>
 
 - bdev 的概念
 
-  如图4所示，SPDK 中的块设备（bdev）是一种用户态的存储抽象层，它可以让用户通过统一的接口访问不同类型的存储设备，如 NVMe SSD、RAMDisk、Ceph RBD 等，使用户无需关心底层的存储协议和细节，提高存储性能和效率。同时，块设备还支持可插拔的模块化设计，用户可以根据需要加载不同的 bdev 模块，或者自定义自己的 bdev 模块，增加了灵活性和扩展性。
+  如图5所示，SPDK 中的块设备（bdev）是一种用户态的存储抽象层，它可以让用户通过统一的接口访问不同类型的存储设备，如 NVMe SSD、RAMDisk、Ceph RBD 等，使用户无需关心底层的存储协议和细节，提高存储性能和效率。同时，块设备还支持可插拔的模块化设计，用户可以根据需要加载不同的 bdev 模块，或者自定义自己的 bdev 模块，增加了灵活性和扩展性。
 
 - 路径注册
 
@@ -282,15 +282,15 @@ h3 {
 
 ### 2.2 总体设计架构
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;本项目完全在 SPDK 框架下实现。因此，根据 [研究现状调研](#12-研究现状调研) 部分有关于 [SPDK 的应用、SPDK 中的块设备（即 bdev 层）](#refer-anchor-spdk-application-bdev) 的内容，我们需要基于 bdev 层，对设备的多条路径进行组织与管理。如图5所示，本项目以劫持 SPDK 动态链接库的函数（如设备注册）为基础，在数据面上实现**冗余路径聚合**，保证数据流通，进而可以在控制面上根据 IO 返回情况，动态调整数据面路径，实现**故障处理**与**负载均衡**。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;本项目完全在 SPDK 框架下实现。因此，根据 [研究现状调研](#12-研究现状调研) 部分有关于 [SPDK 的应用、SPDK 中的块设备（即 bdev 层）](#refer-anchor-spdk-application-bdev) 的内容，我们需要基于 bdev 层，对设备的多条路径进行组织与管理。如图6所示，本项目以劫持 SPDK 动态链接库的函数（如设备注册）为基础，在数据面上实现**冗余路径聚合**，保证数据流通，进而可以在控制面上根据 IO 返回情况，动态调整数据面路径，实现**故障处理**与**负载均衡**。
 
 <div style="text-align: center">
 
-<img src="assets/fig5-sump_arch.png" alt="" style="zoom:80%;" />
+<img src="assets/fig6-sump_arch.png" alt="" style="zoom:80%;" />
 
 </div>
 
-<div style="text-align: center">图5 SUMP 总体设计架构</div>
+<div style="text-align: center">图6 SUMP 总体设计架构</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在**实现基础**部分，我们劫持了原生的设备注册函数 `spdk_bdev_register` [<sup>3.4</sup>](#_34-注册模块) ，并替换了 `spdk_bdev_fn_table` [<sup>3.5</sup>](#_35-io-操作模块) 。只有劫持了 SPDK 库函数，我们的主要代码才能开始运行，我们封装的回调才能被注册。
 
@@ -343,7 +343,7 @@ h3 {
 - 为了避免不同类型的IO性能差异带来的影响，需要区分**读写类型**；
 - 为了防止某些路径在性能改善后仍不能被选择，需要**定期重置**路径状态。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;基于以上考虑，我们将动态负载均衡算法分为**三个模块**实现（如图6）：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;基于以上考虑，我们将动态负载均衡算法分为**三个模块**实现（如图7）：
 
 - **路径选择模块**：根据读写类型，遍历从当前设备的所有可用路径，选出最优的路径。
   - Service Time 算法：选择平均时延最小的路径；
@@ -354,11 +354,11 @@ h3 {
 
 <div style="text-align: center">
 
-<img src="assets/fig6-dynamic_load_balance_design.png" alt="" style="zoom:50%;" />
+<img src="assets/fig7-dynamic_load_balance_design.png" alt="" style="zoom:50%;" />
 
 </div>
 
-<div style="text-align: center">图6 动态负载均衡算法模块设计</div>
+<div style="text-align: center">图7 动态负载均衡算法模块设计</div>
 
 ## 3 系统实现
 
@@ -366,7 +366,7 @@ h3 {
 
 #### 3.1.1 线程模型
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SPDK 线程模型是基于无锁异步编程原则设计，其主要包括 reactor 、thread 和 poller 三个概念。如图7所示，我们以两个 CPU 物理核为例，阐述 SPDK 的线程机制。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SPDK 线程模型是基于无锁异步编程原则设计，其主要包括 reactor 、thread 和 poller 三个概念。如图8所示，我们以两个 CPU 物理核为例，阐述 SPDK 的线程机制。
 
 - reactor 是运行在 CPU 上的线程，与一个物理核绑定，负责处理事件、轮询协程、执行回调函数等，reactor 直接可以通过 event 无锁队列来传递消息，实现异步调用。
 - thread 是 SPDK 抽象出来的线程，由 reactor 创建和销毁，可以在不同的 reactor 之间迁移，其也有一个无锁队列，用于接收其他 thread 发送过来的消息，实现协程间通信。
@@ -374,11 +374,11 @@ h3 {
 
 <div style="text-align: center">
 
-![](./assets/fig7-thread_model.png)
+![](./assets/fig8-thread_model.png)
 
 </div>
 
-<div style="text-align: center">图7 线程模型</div>
+<div style="text-align: center">图8 线程模型</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;综上所述，SPDK 通过轮询、回调等机制，提供了一种定时调用和协作式多任务方式，使资源管理核调度更加灵活，实现了高效的 CPU 利用率核低延迟的 IO 处理方式。
 
@@ -400,29 +400,29 @@ h3 {
 
 #### 3.1.2  设备注册
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为了在 SPDK 上实现我们的多路径软件，我们需要掌握各个路径及其对应的各条路径的信息，通过分析 SPDK 代码可知，创建并注册块设备的主要流程如图8所示。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为了在 SPDK 上实现我们的多路径软件，我们需要掌握各个路径及其对应的各条路径的信息，通过分析 SPDK 代码可知，创建并注册块设备的主要流程如图9所示。
 
 <div style="text-align: center">
 
-<img src="assets/fig8-dev_register.png" alt="" style="zoom:33%;" />
+<img src="assets/fig9-dev_register.png" alt="" style="zoom:33%;" />
 
 </div>
 
-<div style="text-align: center">图8 块设备的创建与注册流程</div>
+<div style="text-align: center">图9 块设备的创建与注册流程</div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由图8可知，各块设备在创建过程中，均会调用到 bdev 层的 `spdk_bdev_register` 函数，进而将相应的 `spdk_bdev` 结构体注册到 SPDK 块设备层，方便对块设备进行管理和查找。因此，为了实现路径屏蔽功能，并组织设备的多条路径，以实现我们的多路径软件，我们对 `spdk_bdev_register` 函数进行劫持，并根据自身需求重新实现。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由图9可知，各块设备在创建过程中，均会调用到 bdev 层的 `spdk_bdev_register` 函数，进而将相应的 `spdk_bdev` 结构体注册到 SPDK 块设备层，方便对块设备进行管理和查找。因此，为了实现路径屏蔽功能，并组织设备的多条路径，以实现我们的多路径软件，我们对 `spdk_bdev_register` 函数进行劫持，并根据自身需求重新实现。
 
 #### 3.1.3  IO 流程
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;多路径软件的故障切换、故障恢复和负载均衡等功能都与IO调用息息相关，因此必须理清SPDK在vhost场景下的IO流程。通过分析源码，可以得到如图9所示的IO调用栈。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;多路径软件的故障切换、故障恢复和负载均衡等功能都与IO调用息息相关，因此必须理清SPDK在vhost场景下的IO流程。通过分析源码，可以得到如图10所示的IO调用栈。
 
 <div style="text-align: center">
 
-<img src="assets/fig9-IO_stack.png" alt="" style="zoom:50%;" />
+<img src="assets/fig10-IO_stack.png" alt="" style="zoom:50%;" />
 
 </div>
 
-<div style="text-align: center">图9 IO 调用栈</div>
+<div style="text-align: center">图10 IO 调用栈</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由 IO 栈可知，vhost 进程通过 `vdev_worker()` 函数以轮循方式处理虚拟机下发的 IO 请求，并将请求传递给 **bdev 层**处理，bdev 层会调用具体设备的注册函数提交请求，进而与后端通信，实现对存储端块设备的读写操作。进一步分析可知，上图中的 `fn_table` [<sup>3.4.1</sup>](#_341-函数表) 是一个 `spdk_bdev_fn_table` 结构体，提供了一组允许与后端通信的 API。因此，为了控制 IO 流程，实现我们多路径软件的各项功能，需要将 fn_table 进行重定义，并按照我们的需求重新实现相应的 API。
 
@@ -434,11 +434,11 @@ h3 {
 
 <div style="text-align: center">
 
-<img src="assets/fig10-general_framework.png" alt="" style="zoom:67%;" />
+<img src="assets/fig11-general_framework.png" alt="" style="zoom:67%;" />
 
 </div>
 
-<div style="text-align: center">图10 主要框架</div>
+<div style="text-align: center">图11 主要框架</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们所有的操作几乎都在上图中的 **SUMP 模块** 中进行，其中，我们截取了 SPDK 中的 `spdk_bdev_register` 函数，增加了以下额外操作：
 
@@ -447,29 +447,29 @@ h3 {
 - 故障处理：在IO回调函数中，实现故障切换（failover）和故障恢复（failback）；
 - 负载均衡：实现多种负载均衡算法，如轮询（Round Robin）、队列深度（Queue Length）等。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们的主要实现框架如图11所示。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们的主要实现框架如图12所示。
 
 <div style="text-align: center">
 
-![](./assets/fig11-implementation_framework.png)
+![](./assets/fig12-implementation_framework.png)
 
 </div>
 
-<div style="text-align: center">图11 主要实现框架</div>
+<div style="text-align: center">图12 主要实现框架</div>
 
 ### 3.3 组织模式
 
 #### 3.3.1 设备组织模式
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图12所示，属于同一个 uuid 的设备（路径）被聚合为一个 ump_bdev ，每个 ump_bdev 都有一个尾队列用于组织所有设备（bdev），尾队列的每个元素对应一个 spdk_list_bdev 结构体。同时，所有被聚合过的设备（ump_bdev）也是通过尾队列组织起来的，这个尾队列被封装到 `ump_bdev_manage` 结构体这一全局变量中。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图13所示，属于同一个 uuid 的设备（路径）被聚合为一个 ump_bdev ，每个 ump_bdev 都有一个尾队列用于组织所有设备（bdev），尾队列的每个元素对应一个 spdk_list_bdev 结构体。同时，所有被聚合过的设备（ump_bdev）也是通过尾队列组织起来的，这个尾队列被封装到 `ump_bdev_manage` 结构体这一全局变量中。
 
 <div style="text-align: center">
 
-<img src="assets/fig12-device_organization_pattern.png" alt="" style="zoom:67%;" />
+<img src="assets/fig13-device_organization_pattern.png" alt="" style="zoom:67%;" />
 
 </div>
 
-<div style="text-align: center">图12 设备组织模式</div>
+<div style="text-align: center">图13 设备组织模式</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;关于各个结构体的详细介绍如下：
 
@@ -491,15 +491,15 @@ h3 {
 
 #### 3.3.2 路径组织模式
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图13所示，一个聚合后的 mbdev 设备的所有 io 路径是通过一个尾队列来组织的，当提交IO请求时，系统会从中选取一条路径用于实现。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图14所示，一个聚合后的 mbdev 设备的所有 io 路径是通过一个尾队列来组织的，当提交IO请求时，系统会从中选取一条路径用于实现。
 
 <div style="text-align: center">
 
-<img src="assets/fig13-path_organization_pattern.png" alt="" style="zoom:67%;" />
+<img src="assets/fig14-path_organization_pattern.png" alt="" style="zoom:67%;" />
 
 </div>
 
-<div style="text-align: center">图13 路径组织模式</div>
+<div style="text-align: center">图14 路径组织模式</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;关于各个结构体的详细介绍如下：
 
@@ -533,13 +533,13 @@ h3 {
 
   <div style="text-align: center">
 
-  ![](./assets/fig14-spdk_bdev_register.png)
+  ![](./assets/fig15-spdk_bdev_register.png)
 
   </div>
 
-  <div style="text-align: center">图14 设备注册主要流程</div>
+  <div style="text-align: center">图15 设备注册主要流程</div>
 
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图14所示，函数**首先**会判断是否已劫持到真正的 `spdk_bdev_register` 函数，如果没有则进行劫持；**接着**进行错误检测，判断劫持到的函数是否为空；**然后**调用**函数 `get_ump_bdev_by_uuid`** 获取聚合后的设备mbdev（ump_bdev结构体），**若 mdev 为空**，则调用**函数 `ump_bdev_construct`** 进行构造，**否则**调用**函数ump_bdev_add_bdev**将设备（新路径）添加到 mbdev 的尾队列 `spdk_list_bdev`中。
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图15所示，函数**首先**会判断是否已劫持到真正的 `spdk_bdev_register` 函数，如果没有则进行劫持；**接着**进行错误检测，判断劫持到的函数是否为空；**然后**调用**函数 `get_ump_bdev_by_uuid`** 获取聚合后的设备mbdev（ump_bdev结构体），**若 mdev 为空**，则调用**函数 `ump_bdev_construct`** 进行构造，**否则**调用**函数ump_bdev_add_bdev**将设备（新路径）添加到 mbdev 的尾队列 `spdk_list_bdev`中。
 
 - 关键代码：
 
@@ -617,11 +617,11 @@ h3 {
 
       <div style="text-align: center">
 
-     <img src="assets/fig15-ump_bdev_construct.png" alt="" style="zoom:50%;" />
+     <img src="assets/fig16-ump_bdev_construct.png" alt="" style="zoom:50%;" />
 
       </div>
 
-      <div style="text-align: center">图15 <code>ump_bdev_construct</code> 主要流程</div>
+      <div style="text-align: center">图16 <code>ump_bdev_construct</code> 主要流程</div>
 
      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如上图所示，**首先**为 `ump_spdk` 设备 mbdev 分配空间，并将原设备（bdev）的属性复制过来，**接着**将新的函数表 **`umplib_fn_table`** [<sup>3.4.1</sup>](#_341-函数表) 赋值给 `mbdev->bdev.fn_table`，以方便按照自己的逻辑实现 IO 操作，**然后**初始化 mbdev 的 `spdk_bdev_list` 尾队列并将 bdev 加入，**最后**注册 mbdev 对应的 io_device，并将 mbdev 添加到全局变量尾队列 **`ump_bdev_manage`** 中。
 
@@ -779,13 +779,13 @@ h3 {
 
   <div style="text-align: center">
 
-  ![](./assets/fig16-submit_request.png)
+  ![](./assets/fig17-submit_request.png)
 
   </div>
 
-  <div style="text-align: center"> 图16 IO 请求主要流程 </div>
+  <div style="text-align: center"> 图17 IO 请求主要流程 </div>
 
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图16所示，函数**首先**为 `ump_bdev_io_completion_ctx` 结构体 **`ump_completion_ctx`** 分配空间并填充各字段，**接着**将回调函数设置为 **`ump_bdev_io_completion_cb`**，将上下文参数设置为 `ump_completion_ctx`，再调用函数 `spdk_io_channel_get_ctx` 获取对应的 `ump_dev_channel` ，调用函数 `spdk_io_channel_get_io_device` 获取 `ump_dev`，最后调用函数 **`ump_bdev_find_iopath`** 获取IO路径，并调用真正函数表中 `submit_request` 函数，处理 IO 请求。
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图17所示，函数**首先**为 `ump_bdev_io_completion_ctx` 结构体 **`ump_completion_ctx`** 分配空间并填充各字段，**接着**将回调函数设置为 **`ump_bdev_io_completion_cb`**，将上下文参数设置为 `ump_completion_ctx`，再调用函数 `spdk_io_channel_get_ctx` 获取对应的 `ump_dev_channel` ，调用函数 `spdk_io_channel_get_io_device` 获取 `ump_dev`，最后调用函数 **`ump_bdev_find_iopath`** 获取IO路径，并调用真正函数表中 `submit_request` 函数，处理 IO 请求。
 
 - 关键代码：
 
@@ -835,11 +835,11 @@ h3 {
 
   <div style="text-align: center">
 
-  ![](./assets/fig17-io_complete_cb.png)
+  ![](./assets/fig18-io_complete_cb.png)
 
   </div>
 
-  <div style="text-align: center">图17 IO 回调函数流程</div>
+  <div style="text-align: center">图18 IO 回调函数流程</div>
 
 - 关键代码：
 
@@ -891,15 +891,15 @@ h3 {
 
 ##### (2) 故障恢复
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;从 [3.6.1 回调函数](#_361-回调函数) 可知，IO 失败后系统会利用SPDK中的轮询机制注册一个 poller 函数，每隔一定时间（如1s）下发 IO，根据结果判断路径是否已经恢复。该功能的实现函数为`ump_failback`，对应的`poller`函数为`ump_failback_io_fn`，下发 IO 的结果回调函数为`ump_failback_io_completion_cb`，具体流程如图18所示。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;从 [3.6.1 回调函数](#_361-回调函数) 可知，IO 失败后系统会利用SPDK中的轮询机制注册一个 poller 函数，每隔一定时间（如1s）下发 IO，根据结果判断路径是否已经恢复。该功能的实现函数为`ump_failback`，对应的`poller`函数为`ump_failback_io_fn`，下发 IO 的结果回调函数为`ump_failback_io_completion_cb`，具体流程如图19所示。
 
 <div style="text-align: center">
 
-<img src="assets/fig18-failback.png" alt="" style="zoom:50%;" />
+<img src="assets/fig19-failback.png" alt="" style="zoom:50%;" />
 
 </div>
 
-<div style="text-align: center">图18 failback 具体流程</div>
+<div style="text-align: center">图19 failback 具体流程</div>
 
 ##### (3) 代码实现
 
@@ -1108,11 +1108,11 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
     <div style="text-align: center">
 
-    ![](./assets/fig19-service_time.png)
+    ![](./assets/fig20-service_time.png)
 
     </div>
 
-    <div style="text-align: center">图19 Service Time 流程</div>
+    <div style="text-align: center">图20 Service Time 流程</div>
 
 - Average Rate算法
 
@@ -1157,11 +1157,11 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
   <div style="text-align: center">
 
-  <img src="assets/fig20-load_balancing_update.png" alt="" style="zoom:50%;" />
+  <img src="assets/fig21-load_balancing_update.png" alt="" style="zoom:50%;" />
 
   </div>
 
-  <div style="text-align: center">图20 动态负载均衡更新模块流程</div>
+  <div style="text-align: center">图21 动态负载均衡更新模块流程</div>
 
 ##### (3) 路径状态重置模块
 
@@ -1193,29 +1193,26 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
 ## 4 成果展示
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[环境搭建](#_40-环境搭建) 部分是为了最终展示做准备，展示部分的大纲为：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[环境搭建](#_41-环境搭建) 部分是为了最终展示做准备，展示部分的大纲为：
 
-- [路径聚合展示](#_41-路径聚合展示)
-- [故障处理展示](#_42-故障处理展示)
-- [负载均衡展示](#_43-负载均衡展示)
-- [与内核态多路径对比展示](#_44-与内核态多路径对比展示)
+- [路径聚合展示](#_42-路径聚合展示)
+- [故障处理展示](#_43-故障处理展示)
+- [负载均衡展示](#_44-负载均衡展示)
+- [与内核态多路径对比展示](#_45-与内核态多路径对比展示)
 - [对接 QEMU 虚拟机展示](#_45-对接-QEMU-虚拟机展示)
 
 
 ### 4.1 环境搭建
 
-<!-- &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;测试环境如下图所示： -->
-
-<!-- &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图[]所示，我们将主机端和存储端放置在同一台机器上，利用本地环回地址（127.0.0.1）进行连接，并在存储端开启4个监听端口以实现多路径连接。 -->
 <div style="text-align: center">
 
-<img src="assets/测试场景.png" width="95%" />
+<img src="assets/fig22-测试场景.png" width="95%" />
 
 </div>
 
-<div style="text-align: center">图* 测试场景</div>
+<div style="text-align: center">图22 测试场景</div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图[]所示，我们实现了用户态多路径软件 SUMP，基于该软件，主机端可以基于 ISCSI、NVMe-oF 等存储协议与存储端进行多路径连接，提供路径屏蔽、故障处理、负载均衡等功能，进而既可将多路径设备基于虚拟化协议提供给虚拟机使用，也可直接将其挂载到NBD磁盘。为此，我们基于上述场景进行环境搭建。我们将主机端和存储端放置在同一台机器上，利用本地环回地址（127.0.0.1）进行连接，并在存储端开启4个监听端口以实现多路径连接。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图22所示，我们实现了用户态多路径软件 SUMP，基于该软件，主机端可以基于 ISCSI、NVMe-oF 等存储协议与存储端进行多路径连接，提供路径屏蔽、故障处理、负载均衡等功能，进而既可将多路径设备基于虚拟化协议提供给虚拟机使用，也可直接将其挂载到NBD磁盘。为此，我们基于上述场景进行环境搭建。我们将主机端和存储端放置在同一台机器上，利用本地环回地址（127.0.0.1）进行连接，并在存储端开启4个监听端口以实现多路径连接。
 
 - 存储端：NVMe磁盘（239G）
 - 主机端：SPDK vhost 应用（注入 SUMP 模块）
@@ -1422,6 +1419,8 @@ sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/boost-system-1.5
 sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/boost-thread-1.53.0-28.el7.x86_64.rpm
 sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/rdma-core-22.4-5.el7.x86_64.rpm
 sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/perl-5.16.3-297.el7.x86_64.rpm
+sudo wget http://mirrors.aliyun.com/centos/7/os/x86_64/Packages/numactl-libs-2.0.12-5.el7.x86_64.rpm
+# 如果依然缺少其他依赖，可以去 pkgs.org 中搜索下载
 # 2. 启动 QEMU 时加入共享文件夹参数
 sudo qemu-system-x86_64 \
 -nographic \
@@ -1503,11 +1502,11 @@ sudo module/sump/scripts/port_limit.sh 1 1 100 100
 
 <div style="text-align: center">
 
-<img src="assets/fig21-聚合1.png" width="50%" />
+<img src="assets/fig23-聚合1.png" width="67%" />
 
 </div>
 
-<div style="text-align: center">图21 聚合展示1</div>
+<div style="text-align: center">图23 聚合展示1</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;这里配置了 4 个监听端口，也就是说，主机端可以与存储存储端建立**4 条 IO 路径**远程连接
 
@@ -1517,11 +1516,11 @@ sudo module/sump/scripts/port_limit.sh 1 1 100 100
 
 <div style="text-align: center">
 
-<img src="assets/fig22-聚合2.png" width="50%" />
+<img src="assets/fig24-聚合2.png" width="67%" />
 
 </div>
 
-<div style="text-align: center">图22 聚合展示2</div>
+<div style="text-align: center">图24 聚合展示2</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，当检测到 uuid 相同时，即检测到同一设备的多条存储链路时，SPDK Vhost Target 的原生机制会报错，不允许多路径的建立。这说明原生的 SPDK 是**不支持通用多路径**功能的。
 
@@ -1529,11 +1528,11 @@ sudo module/sump/scripts/port_limit.sh 1 1 100 100
 
 <div style="text-align: center">
 
-<img src="assets/fig23-聚合3.png" width="50%" />
+<img src="assets/fig25-聚合3.png" width="67%" />
 
 </div>
 
-<div style="text-align: center">图23 聚合展示3</div>
+<div style="text-align: center">图25 聚合展示3</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，这次 4 条链接均连接成功，且查询结果只显示**聚合成功的一个块设备**，即本项目模块开发的多路径块设备
 
@@ -1541,11 +1540,11 @@ sudo module/sump/scripts/port_limit.sh 1 1 100 100
 
 <div style="text-align: center">
 
-<img src="assets/fig24-聚合4.png" width="50%" />
+<img src="assets/fig26-聚合4.png" width="67%" />
 
 </div>
 
-<div style="text-align: center">图24 聚合展示4</div>
+<div style="text-align: center">图26 聚合展示4</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，另一个存储端设备的 4 条路径被聚合成为一个新的多路径块设备，其 uuid 与之前的多路径块设备有所不同。
 
@@ -1560,11 +1559,11 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 <div style="text-align: center">
 
-<img src="assets/fig25-单多路径10MBps限速对比.png" width="50%" />
+<img src="assets/fig27-单多路径10MBps限速对比.png" width="50%" />
 
 </div>
 
-<div style="text-align: center">图25 单多路径对比</div>
+<div style="text-align: center">图27 单多路径对比</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看出，在每条路径带宽受限的场景下，多路径的速度约为单路径速度的 4 倍（因为多路径软件聚合了 4 条路径）。SUMP 相对于 SPDK 原生单路径，展现出了较大的 IO 性能优势。
 
@@ -1574,21 +1573,21 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 <div style="text-align: center">
 
-<img src="assets/fig26-故障1.png" width="50%" />
+<img src="assets/fig28-故障1.png" width="67%" />
 
 </div>
 
-<div style="text-align: center">图26 故障处理展示1</div>
+<div style="text-align: center">图28 故障处理展示1</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;与此同时，在 fio 进行的期间，按照 [环境搭建 - 启动 NVMe over TCP 存储端](#_401-启动-nvme-over-tcp-存储端) 部分的命令移除远程存储端这条路径的监听端口，即模拟这条路径故障的情形：
 
 <div style="text-align: center">
 
-<img src="assets/fig27-故障2.png" width="50%" />
+<img src="assets/fig29-故障2.png" width="67%" />
 
 </div>
 
-<div style="text-align: center">图27 故障处理展示2</div>
+<div style="text-align: center">图29 故障处理展示2</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;此时 SPDK Vhost Target 会循环报错，之前运行的 fio 也被迫停止。可以看出，原生的 SPDK Vhost Target 只允许连接一条链路，无法处理单条链路故障。
 
@@ -1596,21 +1595,21 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 <div style="text-align: center">
 
-<img src="assets/fig28-故障3.png" width="50%" />
+<img src="assets/fig30-故障3.png" width="67%" />
 
 </div>
 
-<div style="text-align: center">图28 故障处理展示3</div>
+<div style="text-align: center">图30 故障处理展示3</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;同样，在 fio 进行的期间，移除远程存储端处一条路径的监听端口：
 
 <div style="text-align: center">
 
-<img src="assets/fig29-故障4.png" width="50%" />
+<img src="assets/fig31-故障4.png" width="67%" />
 
 </div>
 
-<div style="text-align: center">图29 故障处理展示4</div>
+<div style="text-align: center">图31 故障处理展示4</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，此时我们的多路径软件依然能正常运行， fio 命令也可以继续，只不过缺少了一条 IO 路径，IO 速度有所降低。这说明我们成功实现了**故障切换功能**。
 
@@ -1618,11 +1617,11 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 <div style="text-align: center">
 
-<img src="assets/fig30-故障5.png" width="50%" />
+<img src="assets/fig32-故障5.png" width="67%" />
 
 </div>
 
-<div style="text-align: center">图30 故障处理展示5</div>
+<div style="text-align: center">图32 故障处理展示5</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，IO 速度又回升为原来的速度，这说明我们成功实现了**故障恢复功能**。
 
@@ -1630,21 +1629,21 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 <div style="text-align: center">
 
-<img src="assets/fig31-单多路径故障处理对比10Mbps限速.png" width="50%" />
+<img src="assets/fig33-单多路径故障处理对比10Mbps限速.png" width="50%" />
 
 </div>
 
-<div style="text-align: center">图31 单路径与多路径故障处理对比（10MBps 限速）</div>
+<div style="text-align: center">图33 单路径与多路径故障处理对比（10MBps 限速）</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们还计算了多路径模块中各条路径累积 IO 总量，如下图所示：
 
 <div style="text-align: center">
 
-<img src="assets/fig32-多路径故障处理10MBps限速.png" width="50%" />
+<img src="assets/fig34-多路径故障处理10MBps限速.png" width="50%" />
 
 </div>
 
-<div style="text-align: center">图32 多路径故障处理（10MBps 限速）</div>
+<div style="text-align: center">图34 多路径故障处理（10MBps 限速）</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，当 path1 端口断开后，其 IO 速度降为 0 ，但其他路径可以正常下发 IO，只是总体速度有所下降；当 path1 端口重连后，其 IO 速度又回升为原来的速度，总体速度也恢复至原来的速度。
 
@@ -1658,31 +1657,31 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 <div style="text-align: center">
 
-<img src="assets/fig33-多路径负载均衡1-1-100-100MBps限速.png" width="50%" />
+<img src="assets/fig35-多路径负载均衡1-1-100-100MBps限速.png" width="50%" />
 
 </div>
 
-<div style="text-align: center">图33 多路径负载均衡算法效果（静态与动态）</div>
+<div style="text-align: center">图35 多路径负载均衡算法效果（静态与动态）</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;其中四种静态负载均衡算法的测试结果如下：
 
 <div style="text-align: center">
 
-<img src="assets/fig34-多路径负载均衡（静态）1-1-100-100MBps限速.png" width="50%" />
+<img src="assets/fig36-多路径负载均衡（静态）1-1-100-100MBps限速.png" width="50%" />
 
 </div>
 
-<div style="text-align: center">图34 多路径负载均衡算法效果（静态）</div>
+<div style="text-align: center">图36 多路径负载均衡算法效果（静态）</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;其中三种动态负载均衡算法的测试结果如下：
 
 <div style="text-align: center">
 
-<img src="assets/fig35-多路径负载均衡（动态）1-1-100-100MBps限速.png" width="50%" />
+<img src="assets/fig37-多路径负载均衡（动态）1-1-100-100MBps限速.png" width="50%" />
 
 </div>
 
-<div style="text-align: center">图35 多路径负载均衡算法效果（动态）</div>
+<div style="text-align: center">图37 多路径负载均衡算法效果（动态）</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到动态负载均衡算法的速度**远高于**静态负载均衡算法，在动态负载均衡算法中，**队列深度算法的表现最好**。
 
@@ -1701,11 +1700,11 @@ sudo ./vhost.sh -m robin
 
 <div style="text-align: center">
 
-<img src="assets/fig36-负载均衡-轮询（累计IO总量）.png" width="50%" />
+<img src="assets/fig38-负载均衡-轮询（累计IO总量）.png" width="50%" />
 
 </div>
 
-<div style="text-align: center">图36 负载均衡算法-轮询（累计IO总量）</div>
+<div style="text-align: center">图38 负载均衡算法-轮询（累计IO总量）</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，各条路径累积收到的 IO 几乎一致，即有一半的 IO 会被堆积在慢速路径上，导致总体速度大幅下降。
 
@@ -1722,11 +1721,11 @@ sudo ./vhost.sh -m random
 
 <div style="text-align: center">
 
-<img src="assets/fig37-负载均衡-随机（累计IO总量）.png" width="50%" />
+<img src="assets/fig39-负载均衡-随机（累计IO总量）.png" width="50%" />
 
 </div>
 
-<div style="text-align: center">图37 负载均衡算法-随机（累计IO总量）</div>
+<div style="text-align: center">图39 负载均衡算法-随机（累计IO总量）</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，各条路径累积收到的 IO 几乎一致，即有一半的 IO 会被堆积在慢速路径上，导致总体速度大幅下降。
 
@@ -1743,11 +1742,11 @@ sudo ./vhost.sh -m hash
 
 <div style="text-align: center">
 
-<img src="assets/fig38-负载均衡-哈希（累计IO总量）.png" width="50%" />
+<img src="assets/fig40-负载均衡-哈希（累计IO总量）.png" width="50%" />
 
 </div>
 
-<div style="text-align: center">图38 负载均衡算法-哈希（累计IO总量）</div>
+<div style="text-align: center">图40 负载均衡算法-哈希（累计IO总量）</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，各条路径累积收到的 IO 几乎一致，即有一半的 IO 会被堆积在慢速路径上，导致总体速度大幅下降。
 
@@ -1764,11 +1763,11 @@ sudo ./vhost.sh -m weight
 
 <div style="text-align: center">
 
-<img src="assets/fig39-负载均衡-权重（累计IO总量）.png" width="50%" />
+<img src="assets/fig41-负载均衡-权重（累计IO总量）.png" width="50%" />
 
 </div>
 
-<div style="text-align: center">图39 负载均衡算法-权重（累计IO总量）</div>
+<div style="text-align: center">图41 负载均衡算法-权重（累计IO总量）</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，通过给 path 2 和 path 3 设置较高的权重，可以让更多的 IO 通过较快的路径下发，但还是有较多 IO 堆积在慢速路径上，使得总体速度下降。因此，权重算法的性能优于其它静态负载均衡算法，但仍不及动态负载均衡算法。
 
@@ -1785,11 +1784,11 @@ sudo ./vhost.sh -m time
 
 <div style="text-align: center">
 
-<img src="assets/fig40-负载均衡-最短平均时延（累计IO总量）.png" width="50%" />
+<img src="assets/fig42-负载均衡-最短平均时延（累计IO总量）.png" width="50%" />
 
 </div>
 
-<div style="text-align: center">图40 负载均衡算法-最短平均时延（累计IO总量）</div>
+<div style="text-align: center">图42 负载均衡算法-最短平均时延（累计IO总量）</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，大部分 IO 可以通过较快的 path2 和 path3 路径下发，只有少部分 IO 经过较慢路径，所以总体速度相对于静态负载均衡算法有明显提升。
 
@@ -1806,11 +1805,11 @@ sudo ./vhost.sh -m avg_rate
 
 <div style="text-align: center">
 
-<img src="assets/fig41-负载均衡-最大平均速度（累计IO总量）.png" width="50%" />
+<img src="assets/fig43-负载均衡-最大平均速度（累计IO总量）.png" width="50%" />
 
 </div>
 
-<div style="text-align: center">图41 负载均衡算法-最大平均速度（累计IO总量）</div>
+<div style="text-align: center">图43 负载均衡算法-最大平均速度（累计IO总量）</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，大部分 IO 可以通过较快的 path2 和 path3 路径下发，只有少部分 IO 经过较慢路径，所以总体速度相对于静态负载均衡算法有明显提升。
 
@@ -1827,11 +1826,11 @@ sudo ./vhost.sh -m queue
 
 <div style="text-align: center">
 
-<img src="assets/fig42-负载均衡-队列深度（累计IO总量）.png" width="50%" />
+<img src="assets/fig44-负载均衡-队列深度（累计IO总量）.png" width="50%" />
 
 </div>
 
-<div style="text-align: center">图42 负载均衡算法-队列深度（累计IO总量）</div>
+<div style="text-align: center">图44 负载均衡算法-队列深度（累计IO总量）</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，几乎所有 IO 都可以通过较快的 path2 和 path3 路径下发，只有更少部分的 IO 经过较慢路径，所以总体速度不仅相对于静态负载均衡算法有质的提升，同时也明显高于最短平均时延算法和最大平均速度算法的结果。
 
@@ -1867,11 +1866,11 @@ sudo iscsiadm -m node --login
 
 <div style="text-align: center">
 
-<img src="assets/fig43-用户内核对比1.png" width="50%" />
+<img src="assets/fig45-用户内核对比1.png" width="50%" />
 
 </div>
 
-<div style="text-align: center">图43 用户态内核态多路径对比展示1</div>
+<div style="text-align: center">图45 用户态内核态多路径对比展示1</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;通过配置文件，将所有内核多路径都设为活动状态，并开启与用户态多路径相同的负载均衡算法，配置文件和内核多路径状态分别如下所示：
 
@@ -1888,11 +1887,11 @@ multipaths {
 
 <div style="text-align: center">
 
-<img src="assets/fig44-用户内核对比2.png" width="50%" />
+<img src="assets/fig46-用户内核对比2.png" width="50%" />
 
 </div>
 
-<div style="text-align: center">图44 用户态内核态多路径对比展示2</div>
+<div style="text-align: center">图46 用户态内核态多路径对比展示2</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;使用同样配置的 fio 命令，对这块多路径磁盘进行 IO 操作：
 
@@ -1904,11 +1903,11 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 <div style="text-align: center">
 
-<img src="assets/fig45-用户态内核态对比1-1-100-100MBps限速.png" width="50%" />
+<img src="assets/fig47-用户态内核态对比1-1-100-100MBps限速.png" width="50%" />
 
 </div>
 
-<div style="text-align: center">图45 用户态内核态多路径对比展示3</div>
+<div style="text-align: center">图47 用户态内核态多路径对比展示3</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，用户态多路径软件的 IO 速度相较于内核态多路径软件有明显提升。
 
@@ -1918,11 +1917,21 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 <div style="text-align: center">
 
-<img src="/assets/QEMU启动界面.png" width="50%" />
+<img src="assets/fig48-QEMU启动界面.png" width="50%" />
 
 </div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在 QEMU 虚拟机中也可以使用 fio 命令正常下发 IO：
+<div style="text-align: center">图48 QEMU 启动界面</div>
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在 QEMU 虚拟机中也可以查看到多路径块设备映射成的磁盘，并使用 fio 命令正常下发 IO：
+
+<div style="text-align: center">
+
+<img src="assets/fig49-在QEMU虚拟机中下发IO.png" width="50%" />
+
+</div>
+
+<div style="text-align: center">图49 在 QEMU 虚拟机中下发 IO</div>
 
 ## 5 总结与反思
 
@@ -1946,8 +1955,8 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 ### 5.3 不足与未来改进方向
 
-- 可进一步进行参数优化，如动态负载均衡算法中重置模块的间隔时间、平均时延和平均速度的跨度等；
-- 由于资金和设备等问题，无法构建大型存储区域网络进行测试；
+- 可进一步进行参数优化，如动态负载均衡算法中重置模块的间隔时间、平均时延和平均速度的跨度等。
+- 由于资金和设备等问题，无法构建大型存储区域网络进行测试。
 - 可就各种场景下的IO规模和IO特点进行分析，采取合适策略进一步提高IO性能。
 
 ## 6 主要参考文献及出处
