@@ -1,3 +1,9 @@
+<style>
+  img.gfm.js-lazy-loaded {
+    float: center
+  }
+</style>
+
 ![logo](assets/logo.jpg)
 
 # SPDK 用户态 IO 多路径软件 SUMP (SPDK-USERSPACE-MULTI-PATH)
