@@ -122,10 +122,10 @@
 ├── README.md                               项目及仓库介绍文件
 ├── scripts                   
 │   ├── kill.sh                             根据目录杀死进程
-│   ├── port_limit.sh		                    端口限速脚本
+│   ├── port_limit.sh		                端口限速脚本
 │   ├── stop.sh                             结束运行脚本
-│   ├── target.sh				                    存储端运行脚本
-│   └── vhost.sh				                    主机端运行脚本
+│   ├── target.sh				          存储端运行脚本
+│   └── vhost.sh				          主机端运行脚本
 ├── sump.c						                      多路径软件主文件
 ├── sump_ctrl.c					                    多路径软件控制面代码
 ├── sump_data.c					                    多路径软件数据面代码
