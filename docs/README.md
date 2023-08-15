@@ -1565,7 +1565,7 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 <div style="text-align: center">图27 单多路径对比</div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看出，在每条路径带宽受限的场景下，多路径的速度约为单路径速度的 4 倍（因为多路径软件聚合了 4 条路径）。SUMP 相对于 SPDK 原生单路径，展现出了较大的 IO 性能优势。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看出，在每条路径带宽受限的场景下，多路径的速度约为单路径速度的 **4 倍**（因为多路径软件聚合了 4 条路径）。SUMP 相对于 SPDK 原生单路径，展现出了较大的 IO **性能优势**。
 
 ### 4.3 故障处理展示
 
@@ -1769,7 +1769,7 @@ sudo ./vhost.sh -m weight
 
 <div style="text-align: center">图41 负载均衡算法-权重（累计IO总量）</div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，通过给 path 2 和 path 3 设置较高的权重，可以让更多的 IO 通过较快的路径下发，但还是有较多 IO 堆积在慢速路径上，使得总体速度下降。因此，权重算法的性能优于其它静态负载均衡算法，但仍不及动态负载均衡算法。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，通过给 path 2 和 path 3 设置较高的权重，可以让更多的 IO 通过较快的路径下发，但还是有较多 IO 堆积在慢速路径上，使得总体速度下降。因此，权重算法的性能**优于**其它静态负载均衡算法，但仍**不及**动态负载均衡算法。
 
 #### 4.4.5 最短平均时延算法（Service Time）
 
@@ -1790,7 +1790,7 @@ sudo ./vhost.sh -m time
 
 <div style="text-align: center">图42 负载均衡算法-最短平均时延（累计IO总量）</div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，大部分 IO 可以通过较快的 path2 和 path3 路径下发，只有少部分 IO 经过较慢路径，所以总体速度相对于静态负载均衡算法有明显提升。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，大部分 IO 可以通过较快的 path2 和 path3 路径下发，只有少部分 IO 经过较慢路径，所以总体速度相对于静态负载均衡算法有**明显提升**。
 
 #### 4.4.6 最大平均速度算法（Average Rate）
 
@@ -1811,7 +1811,7 @@ sudo ./vhost.sh -m avg_rate
 
 <div style="text-align: center">图43 负载均衡算法-最大平均速度（累计IO总量）</div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，大部分 IO 可以通过较快的 path2 和 path3 路径下发，只有少部分 IO 经过较慢路径，所以总体速度相对于静态负载均衡算法有明显提升。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，大部分 IO 可以通过较快的 path2 和 path3 路径下发，只有少部分 IO 经过较慢路径，所以总体速度相对于静态负载均衡算法有**明显提升**。
 
 #### 4.4.7 队列深度算法（Queue Length）
 
@@ -1832,7 +1832,7 @@ sudo ./vhost.sh -m queue
 
 <div style="text-align: center">图44 负载均衡算法-队列深度（累计IO总量）</div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，几乎所有 IO 都可以通过较快的 path2 和 path3 路径下发，只有更少部分的 IO 经过较慢路径，所以总体速度不仅相对于静态负载均衡算法有质的提升，同时也明显高于最短平均时延算法和最大平均速度算法的结果。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，几乎所有 IO 都可以通过较快的 path2 和 path3 路径下发，只有更少部分的 IO 经过较慢路径，所以总体速度不仅相对于静态负载均衡算法有**质的提升**，同时也**明显高于**最短平均时延算法和最大平均速度算法的结果。
 
 ### 4.5 与内核态多路径对比展示
 
@@ -1909,7 +1909,7 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 <div style="text-align: center">图47 用户态内核态多路径对比展示3</div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，用户态多路径软件的 IO 速度相较于内核态多路径软件有明显提升。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，用户态多路径软件的 IO 速度相较于内核态多路径软件有**明显提升**。
 
 ### 4.6 对接 QEMU 虚拟机展示
 
@@ -1957,7 +1957,7 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 - 可进一步进行**参数优化**，如动态负载均衡算法中重置模块的间隔时间、平均时延和平均速度的跨度等。
 - 由于资金和设备等问题，无法构建**大型**存储区域网络进行测试。
-- 可就各种场景下的IO规模和IO特点进行分析，采取合适策略进一步提高IO性能。
+- 可就各种场景下的 IO 规模和 IO 特点进行分析，采取合适策略进一步提高 IO 性能。
 
 ## 6 主要参考文献及出处
 
