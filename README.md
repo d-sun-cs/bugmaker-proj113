@@ -30,9 +30,7 @@
 
 <div style="display: grid; text-align: center">
 
-![]()
-
-<img src="assets/fig1-mp1.png" width="float: center" />
+<img src="assets/fig1-mp1.png" style="float: center" />
 
 </div>
 
