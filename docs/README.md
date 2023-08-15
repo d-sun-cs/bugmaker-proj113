@@ -430,7 +430,7 @@ h3 {
 
 ### 3.2 代码框架
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;本项目基于对 SPDK 库函数的劫持以及动态链接完成，主要框架如图10所示。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;本项目基于对 SPDK 库函数的劫持以及动态链接完成，主要框架如图11所示。
 
 <div style="text-align: center">
 
