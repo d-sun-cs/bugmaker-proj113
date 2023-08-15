@@ -1079,7 +1079,7 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 - queue_length算法
 
   - 实现函数：ump_find_iopath_queue_length
-  - 关键思路：
+  - 关键思路：寻找队列深度最低的路径
   - 主要流程：遍历所有路径，找出未完成任务数最少的路径并返回
 
 ##### (2) 路径状态更新模块
@@ -1753,7 +1753,7 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 - 基于 SPDK 用户态驱动，开发出之前未有过的用户态多路径软件，极大提高了虚拟化场景下存储区域网络的 IO 性能，实现**从零到一、从无到有**的巨大突破；
 - 取得了相较于**内核态多路径软件、原生单路径**的性能优势，达到了领域内 **state-of-the-art** 的效果；
 - 采用**零侵入式开发**，通过劫持动态链接库的方式，为 SPDK 动态地扩展一个模块，而不修改SPDK源码；
-- 实现了多种多样的静态负载均衡算法和动态负载均衡算法，能够有效应对各链路状态不稳定的问题，提高 IO 性能。
+- 实现了多种多样的**静态负载均衡算法**和**动态负载均衡算法**，能够有效应对各链路状态不稳定的问题，提高 IO 性能。
 
 ### 5.3 不足与改进
 
