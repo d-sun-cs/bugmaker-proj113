@@ -1081,7 +1081,7 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
   - 实现函数：ump_find_iopath_queue_length
   - 主要流程：遍历所有路径，找出未完成任务数最少的路径并返回
 
-##### (2) 更新模块
+##### (2) 路径状态更新模块
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;当IO完成时，我们首先将未完成IO数减1。其次，我们可以得到IO完成时间和IO大小，我们将二者封装成一个结构体（`io_queue_ele`），并将其保存到一个队列（`io_queue`）中。队列保存了过去一段时间各个IO的完成情况，据此我们可以计算过去一段时间的平均时延和平均速度并实时更新，进而帮助我们进行路径选择。
 
@@ -1119,7 +1119,7 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
   <div style="text-align: center">图20 动态负载均衡更新模块流程</div>
 
-##### (3) 重置模块
+##### (3) 路径状态重置模块
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为了防止某些路径一直不被使用，我们基于SPDK的轮询机制，注册了一个poller，用于实现各路径状态重置。
 

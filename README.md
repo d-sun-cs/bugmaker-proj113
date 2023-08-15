@@ -34,7 +34,7 @@
 
 </div>
 
-<div style="display: grid; text-align: center">图1</div>
+<div style="display: grid !important; text-align: center !important">图1</div>
 
 在这样的场景下，计算结点与存储结点连接了多条 IO 路径，但用户态 SPDK 驱动**无法使用 Linux 内核的多路径方案**来管理多条 IO 路径，容易出现 IO 路径选择不当、IO 分配不均和单条路径故障导致 IO 彻底断开等问题。基于此，本项目计划开发一个 SPDK 用户态多路径软件，模仿 Linux 内核的多路径方案，在这种虚拟化云计算场景下管理多条 IO 路径，从而既能利用 **SPDK 用户态驱动**提高 IO 效率，又能通过**多路径软件**管理提高 IO 路径可用性和可靠性。
 
