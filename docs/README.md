@@ -853,7 +853,7 @@ h3 {
 
 ##### (2) 故障恢复
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;从 [3.6.1 回调函数](#_361-回调函数) 可知，IO失败后系统会利用SPDK中的轮询机制注册一个`poller`函数，每隔一定时间（如1s）下发IO，根据结果判断路径是否已经恢复。该功能的实现函数为`ump_failback`，对应的`poller`函数为`ump_failback_io_fn`，下发IO的结果回调函数为`ump_failback_io_completion_cb`，具体流程如图18所示。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;从 [3.6.1 回调函数](#_361-回调函数) 可知，IO 失败后系统会利用SPDK中的轮询机制注册一个 poller 函数，每隔一定时间（如1s）下发 IO，根据结果判断路径是否已经恢复。该功能的实现函数为`ump_failback`，对应的`poller`函数为`ump_failback_io_fn`，下发 IO 的结果回调函数为`ump_failback_io_completion_cb`，具体流程如图18所示。
 
 <div style="text-align: center">
 
@@ -917,13 +917,13 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
 ### 3.7 负载均衡
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由 [3.5.3 IO请求](#anchor-353) 可知，IO请求函数会调用**ump_bdev_find_iopath**函数获取IO路径。我们在该函数聚合多种路径选择算法，可根据用户选择指定特定算法。下面进一步解析**ump_bdev_find_iopath**函数。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由 [3.5.3 IO请求](#anchor-353) 可知，IO 请求函数会调用 **`ump_bdev_find_iopath`** 函数获取IO路径。我们在该函数聚合多种路径选择算法，可根据用户选择指定特定算法。下面进一步解析 **`ump_bdev_find_iopath`** 函数。
 
-- 函数功能：根据用户指定的负载均衡算法，从ump_channel中寻找一条可用的IO路径。
+- 函数功能：根据用户指定的负载均衡算法，从 `ump_channel` 中寻找一条可用的 IO 路径。
 
-- 输入参数：ump_bdev_channel结构体指针ump_channel、spdk_bdev_io结构体指针bdev_io(封装了本次IO的相关信息)。
+- 输入参数：`ump_bdev_channel` 结构体指针 `ump_channel`、`spdk_bdev_io` 结构体指针 `bdev_io` (封装了本次 IO 的相关信息)。
 
-- 返回值：ump_channel中无路径则返回NULL，否则返回找到的路径，即ump_bdev_iopath结构体指针。
+- 返回值：`ump_channel` 中无路径则返回 `NULL`，否则返回找到的路径，即`ump_bdev_iopath` 结构体指针。
 
 - 关键代码：
 
@@ -958,7 +958,7 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
 ##### (1) Round Robin
 
-- 实现函数：ump_find_iopath_round_robin
+- 实现函数：`ump_find_iopath_round_robin`
 
 - 主要思路：按照设定的顺序选择路径下发 IO
 
@@ -985,7 +985,7 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
 ##### (2) Random
 
-- 实现函数：ump_find_iopath_random
+- 实现函数：`ump_find_iopath_random`
 
 - 主要思路：随机选择一个路径下发 IO
 
@@ -1009,7 +1009,7 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
 ##### (3) Weight
 
-- 实现函数：ump_find_iopath_random_weight_static
+- 实现函数：`ump_find_iopath_random_weight_static`
 
 - 主要思路：在随机法的基础之上，为每条路径分配一个权重。权重越高，这条路径被选中的概率越大
 
@@ -1035,7 +1035,7 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
 ##### (4) Hash
 
-- 实现函数：ump_find_iopath_hash
+- 实现函数：`ump_find_iopath_hash`
 
 - 主要思路：对 IO 请求的状态信息进行哈希运算，再与路径列表大小进行取模运算，获得要进行 IO 下发的路径
 
@@ -1062,7 +1062,7 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
 - Service Time算法
 
-  - 实现函数：ump_find_iopath_service_time
+  - 实现函数：`ump_find_iopath_service_time`
 
   - 关键思路：根据读写类型，选择平均IO时延最小的路径并返回
 
@@ -1078,41 +1078,41 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
 - Average Rate算法
 
-  - 实现函数：ump_find_iopath_least_average_rate
+  - 实现函数：`ump_find_iopath_least_average_rate`
   - 关键思路：根据读写类型，选择平均IO速度最大的路径并返回
   - 主要流程与 Service Time 算法类似
 
 - Queue Length算法
 
-  - 实现函数：ump_find_iopath_queue_length
+  - 实现函数：`ump_find_iopath_queue_length`
   - 关键思路：寻找队列深度最低的路径
   - 主要流程：遍历所有路径，找出未完成任务数最少的路径并返回
 
 ##### (2) 路径状态更新模块
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;当IO完成时，我们首先将未完成IO数减1。其次，我们可以得到IO完成时间和IO大小，我们将二者封装成一个结构体（`io_queue_ele`），并将其保存到一个队列（`io_queue`）中。队列保存了过去一段时间各个IO的完成情况，据此我们可以计算过去一段时间的平均时延和平均速度并实时更新，进而帮助我们进行路径选择。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;当IO完成时，我们首先将未完成 IO 数减1。其次，我们可以得到 IO 完成时间和IO大小，我们将二者封装成一个结构体（`io_queue_ele`），并将其保存到一个队列（`io_queue`）中。队列保存了过去一段时间各个 IO 的完成情况，据此我们可以计算过去一段时间的平均时延和平均速度并实时更新，进而帮助我们进行路径选择。
 
 - 关键数据结构：
 
-  - io_queue_ele:
-    - 主要功能：保存一次IO的完成信息；
+  - `io_queue_ele`:
+    - 主要功能：保存一次 IO 的完成信息；
     - 主要字段：
-      - io_time：IO完成时间；
-      - io_size：IO大小；
-  - io_queue:
-    - 主要功能：保存一系列IO信息，队列元素为io_queue_ele结构体；
+      - `io_time`：IO 完成时间；
+      - `io_size`：IO 大小；
+  - `io_queue`:
+    - 主要功能：保存一系列 IO 信息，队列元素为 `io_queue_ele` 结构体；
     - 主要字段：
-      - len：队列长度；
-      - io_time_all：队列中各IO的总完成时间；
-      - io_time_avg：队列中各IO的平均完成时间；
-      - io_size_all：队列中各IO的总IO大小；
-      - io_rate_avg：队列中各IO的平均速度；
+      - `len`：队列长度；
+      - `io_time_all`：队列中各 IO 的总完成时间；
+      - `io_time_avg`：队列中各 IO 的平均完成时间；
+      - `io_size_all`：队列中各 IO 的总 IO 大小；
+      - `io_rate_avg`：队列中各 IO 的平均速度；
 
-- 实现函数：update_iopath、update_iopath_detail
+- 实现函数：`update_iopath`、`update_iopath_detail`
 
 - 关键思路：
 
-  - 在IO完成时，更新最近20次IO的时延和读写大小等信息；
+  - 在 IO 完成时，更新最近20次 IO 的时延和读写大小等信息；
   - 重新计算平均时延及平均速度并更新；
 
 - 主要流程：
@@ -1127,15 +1127,15 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
 ##### (3) 路径状态重置模块
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为了防止某些路径一直不被使用，我们基于SPDK的轮询机制，注册了一个poller，用于实现各路径状态重置。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为了防止某些路径一直不被使用，我们基于 SPDK 的轮询机制，注册了一个 poller，用于实现各路径状态重置。
 
-- 实现函数：ump_io_count_reset_fn
+- 实现函数：`ump_io_count_reset_fn`
 
 - 各算法所需操作：
 
-  - Service Time 算法：定期将所有路径的平均IO时延置为0
+  - Service Time 算法：定期将所有路径的平均 IO 时延置为0
 
-  - Average Rate 算法：定期将所有路径的平均IO速度置为最大
+  - Average Rate 算法：定期将所有路径的平均 IO 速度置为最大
 
   - Queue Length 算法：无需重置
 
