@@ -300,7 +300,7 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在块设备存储网络中，一个“块设备”即是一条“ IO 路径”，因此进行路径的选择、聚合与屏蔽，实质上就是在对**块设备**进行选择、聚合与屏蔽。我们在成功劫持**注册函数**后，只向上注册多条冗余路径中的一条，即只注册多个冗余块设备中的一个，这样就完成了**冗余屏蔽**。我们通过替换**回调函数**，在接收到 IO 请求时，从多个冗余路径中选择一条下发 IO ，完成**路径选择**。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在对多个**块设备**（即 IO 路径）进行组织时，我们参考 SPDK 框架进行设计，使用了 `TAILQ` 数据结构。`TAILQ` 是包含各个块设备元素的双向链表，用途广泛，可支持高效的插入与删除。我们通过**全局唯一的 uuid 编号**来尝试获取已注册的多路径块设备 `mbdev` ，从而识别出**冗余的块设备**。如果已经存在具有相同 uuid 的 `mbdev` ，则将该 `bdev` 添加到 `mbdev` 的列表中；如果不存在，则调用 `ump_bdev_construct` 函数构造一个新的多路径块设备。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在对多个**块设备**（即 IO 路径）进行组织时，我们参考 SPDK 框架进行设计，使用了 `TAILQ` 数据结构。`TAILQ` 是包含各个块设备元素的双向链表，用途广泛，可支持高效的插入与删除。我们通过**全局唯一的 uuid 编号**来尝试获取已注册的多路径块设备 `mbdev` ，从而识别出**冗余的块设备**。如果已经存在具有相同 uuid 的 `mbdev` ，则调用`ump_bdev_add_bdev` 函数将该 `bdev` 添加到 `mbdev` 的列表中；如果不存在，则调用 `ump_bdev_construct` 函数构造一个新的多路径块设备。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`ump_bdev_construct` 函数用于构造一个新的多路径块设备 `mbdev` 。在这个函数中，它首先初始化了一个**存储块设备**的 `TAILQ` 链表 `spdk_bdev_list` ，然后将当前的 `bdev` 添加到这个链表中。接着，它通过 `spdk_io_device_register` 函数将 `mbdev` 注册为一个 IO 设备，以便在后续的 IO 操作中进行回调。最后，通过 `real_spdk_bdev_register` 函数将底层的实际块设备 `bdev` 注册。`ump_bdev_add_bdev` 函数用于将来自同一物理磁盘的冗余块设备 `bdev` 加入到同一多路径块设备 `mbdev` 的链表中。这个函数的逻辑很简单，只是将新的 `bdev` 添加到 `mbdev` 的块设备列表中。
 
@@ -312,7 +312,7 @@ h3 {
 
 #### 2.4.2 failback 设计
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;设计故障恢复（failback）的功能，就是要让系统正确判断路径是否已经重连，从而恢复原本故障的路径。我们的解决思路是，轮询发生故障的路径，给它们下 IO ，根据返回的结果判断路径是否已经恢复。利用 SPDK 中的轮询机制注册一个轮询函数，每隔一定时间（如1s）下发 IO ，根据返回结果判断路径是否重连。若路径已经重连，则将路径重置为可用，并终止 IO 轮询函数。否则，若路径没有重连，继续轮询下发 IO 。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;设计故障恢复（failback）的功能，就是要让系统正确判断路径是否已经重连，从而恢复原本故障的路径。我们的解决思路是，轮询发生故障的路径，给它们下 IO ，根据返回的结果判断路径是否已经恢复。利用 SPDK 中的轮询机制注册一个**轮询函数**，每隔一定时间（如1s）下发 IO ，根据返回结果判断路径是否重连。若路径已经重连，则将路径重置为可用，并终止 IO 轮询函数。否则，若路径没有重连，继续轮询下发 IO 。
 
 ### 2.5 负载均衡功能设计
 
@@ -785,7 +785,7 @@ h3 {
 
   <div style="text-align: center"> 图17 IO 请求主要流程 </div>
 
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图17所示，函数**首先**为 `ump_bdev_io_completion_ctx` 结构体 **`ump_completion_ctx`** 分配空间并填充各字段，**接着**将回调函数设置为 **`ump_bdev_io_completion_cb`**，将上下文参数设置为 `ump_completion_ctx`，再调用函数 `spdk_io_channel_get_ctx` 获取对应的 `ump_dev_channel` ，调用函数 `spdk_io_channel_get_io_device` 获取 `ump_dev`，最后调用函数 **`ump_bdev_find_iopath`** 获取IO路径，并调用真正函数表中 `submit_request` 函数，处理 IO 请求。
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图17所示，函数**首先**为 `ump_bdev_io_completion_ctx` 结构体 `ump_completion_ctx` 分配空间并填充各字段，**接着**将回调函数设置为 `ump_bdev_io_completion_cb`，将上下文参数设置为 `ump_completion_ctx`，再调用函数 `spdk_io_channel_get_ctx` 获取对应的 `ump_dev_channel` ，调用函数 `spdk_io_channel_get_io_device` 获取 `ump_dev`，最后调用函数 `ump_bdev_find_iopath` 获取IO路径，并调用真正函数表中 `submit_request` 函数，处理 IO 请求。
 
 - 关键代码：
 
