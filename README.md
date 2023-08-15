@@ -44,13 +44,11 @@
 
 我们的实现方案可以简要概括为：通过**劫持动态链接库**的方式，在**无侵入、不修改 SPDK 原本代码**的基础上，为 SPDK 扩展一个用户态多路径组件，这个模块依然运行在用户态下，**拦截 SPDK 原生组件创建的远程 IO 路径**，并将其统一管理，聚合成一条高效可靠的路径，再提供给 SPDK 原生模块，让其像使用原生 IO 路径一样的方式使用这条聚合多路径，再在此基础上进一步开发，实现**故障处理、负载均衡**等多路径功能，如图2所示。
 
-<div style="text-align: center">
 
 ![](assets/fig2-mp2.png)
 
-</div>
 
-<div style="text-align: center">图2</div>
+图2
 
 本项目的**特点**在于：
 
@@ -72,21 +70,15 @@
 - 基于 SPDK 用户态驱动，开发出此前从未有过的用户态多路径软件，极大提高了虚拟化场景下存储区域网络的 IO 性能，实现**从零到一、从无到有**的巨大突破
 - 取得了相较于**原生单路径、内核态多路径软件**的性能优势（如图3、图4所示），达到了领域内 **state-of-the-art** 的效果
 
-<div style="text-align: center">
 
 <img src="assets/fig3-单多路径10MBps限速对比.png" alt="" style="zoom:40%;" />
 
-</div>
+图3
 
-<div style="text-align: center">图3</div>
-
-<div style="text-align: center">
 
 <img src="assets/fig4-用户态内核态对比1-1-100-100MBps限速.png" alt="" style="zoom:40%;" />
 
-</div>
-
-<div style="text-align: center">图4</div>
+图4
 
 本项目的**创新性**在于：
 - 采用**零侵入式开发**，通过劫持动态链接库的方式，为 SPDK 动态地扩展一个模块，而不修改SPDK源码
@@ -130,5 +122,5 @@
 ├── sump.h						多路径软件主头文件
 ├── sump_spdk.h					与 SPDK 相关的结构体、宏定义等
 ├── sump_util.c					工具函数
-└── 决赛文档（请优先访问网页版文档，网页版文档无法访问时再访问此文档）.pdf      
+└── 决赛文档（请优先访问网页版决赛文档，网页版决赛文档无法访问时再访问此文档）.pdf      
 ```
