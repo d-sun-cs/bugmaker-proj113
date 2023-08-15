@@ -116,7 +116,7 @@ h3 {
 
 </div>
 
-<div center>图4 引入 SUMP 后的 SPDK 多路径</div>
+<div style="text-align: center">图4 引入 SUMP 后的 SPDK 多路径</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;基于以上背景，本项目开发了一套 SPDK 用户态 IO 多路径软件 SUMP (SPDK-USERSPACE-MULTI-PATH) ，在虚拟化场景下为 SAN 提供高效、可靠、稳定的使用体验。如图4所示，SUMP 借鉴了 Linux 内核的多路径方案，在虚拟化云计算场景下管理多条 IO 路径，从而既能利用 SPDK 用户态驱动提高 IO 效率，又能通过多路径软件管理提高 IO 路径的可用性和可靠性。
 

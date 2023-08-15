@@ -72,7 +72,7 @@
 <img src="assets/fig6-多路径负载均衡1-1-100-100MBps限速.png" width="40%" />
 </div>
 
-<div style="display: grid !important; text-align: center !important">
+<div center>
 图6 多路径静态与动态负载均衡算法对比
 </div>
 
