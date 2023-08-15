@@ -1702,7 +1702,7 @@ sudo ./vhost.sh -m weight
 
 #### 4.3.5 最短平均时延算法（Service Time）
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定最小平均时延算法的启动命令为：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定最短平均时延算法的启动命令为：
 
 ```shell
 cd module/sump/scripts
@@ -1721,9 +1721,9 @@ sudo ./vhost.sh -m time
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，大部分 IO 可以通过较快的 path2 和 path3 路径下发，只有少部分 IO 经过较慢路径，所以总体速度相对于静态负载均衡算法有明显提升。
 
-#### 4.3.6 最快平均速度算法（Average Rate）
+#### 4.3.6 最大平均速度算法（Average Rate）
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定最快平均速度算法的启动命令为：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定最大平均速度算法的启动命令为：
 
 ```shell
 cd module/sump/scripts
@@ -1738,13 +1738,13 @@ sudo ./vhost.sh -m avg_rate
 
 </div>
 
-<div style="text-align: center">图41 负载均衡算法-最短平均时延（累计IO总量）</div>
+<div style="text-align: center">图41 负载均衡算法-最大平均速度（累计IO总量）</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，大部分 IO 可以通过较快的 path2 和 path3 路径下发，只有少部分 IO 经过较慢路径，所以总体速度相对于静态负载均衡算法有明显提升。
 
 #### 4.3.7 队列深度算法（Queue Length）
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指队列深度算法算法的启动命令为：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定队列深度算法的启动命令为：
 
 ```shell
 cd module/sump/scripts
@@ -1755,13 +1755,13 @@ sudo ./vhost.sh -m queue
 
 <div style="text-align: center">
 
-<img src="assets/负载均衡-队列深度（累计IO总量）.png" width="50%" />
+<img src="assets/fig42-负载均衡-队列深度（累计IO总量）.png" width="50%" />
 
 </div>
 
+<div style="text-align: center">图42 负载均衡算法-队列深度（累计IO总量）</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，几乎所有 IO 都可以通过较快的 path2 和 path3 路径下发，只有少部分 IO 经过较慢路径，所以总体速度相对于静态负载均衡算法有质的飞跃。
-
 
 ### 4.4 与内核态多路径对比展示
 
@@ -1771,7 +1771,7 @@ sudo ./vhost.sh -m queue
 sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtime=64 -time_based=1 -filename=/dev/nbd0 -name="fio test" -iodepth=128
 ```
 
-再使用如下命令，在本机开启纯内核态的 iSCSI 服务，并开启 DM multipath 内核多路径软件：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;再使用如下命令，在本机开启纯内核态的 iSCSI 服务，并开启 DM multipath 内核多路径软件：
 
 ```shell
 # 配置 iSCSI Target 服务端
@@ -1791,11 +1791,17 @@ sudo iscsiadm -m discovery -t sendtargets -p 127.0.0.1:4423
 sudo iscsiadm -m node --login
 ```
 
-可以看到，内核多路径软件正常工作，聚合出 /dev/mapper/mpathb 多路径磁盘：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，内核多路径软件正常工作，聚合出 /dev/mapper/mpathb 多路径磁盘：
 
-<img src="assets/用户内核对比1.png" width="50%" />
+<div style="text-align: center">
 
-通过配置文件，将所有内核多路径都设为活动状态，并开启与用户态多路径相同的负载均衡算法，配置文件和内核多路径状态如下图所示：
+<img src="assets/fig43-用户内核对比1.png" width="50%" />
+
+</div>
+
+<div style="text-align: center">图43 用户态内核态多路径对比展示1</div>
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;通过配置文件，将所有内核多路径都设为活动状态，并开启与用户态多路径相同的负载均衡算法，配置文件和内核多路径状态分别如下所示：
 
 ```conf
 # /etc/multipath.conf
@@ -1808,30 +1814,37 @@ multipaths {
 }
 ```
 
-<img src="assets/用户内核对比2.png" width="50%" />
+<div style="text-align: center">
 
-使用同样配置的 fio 命令，对这块多路径磁盘进行 IO 操作：
+<img src="assets/fig44-用户内核对比2.png" width="50%" />
+
+</div>
+
+<div style="text-align: center">图44 用户态内核态多路径对比展示2</div>
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;使用同样配置的 fio 命令，对这块多路径磁盘进行 IO 操作：
 
 ```shell
 sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtime=64 -time_based=1 -filename=/dev/mapper/mpathb -name="fio test" -iodepth=128
 ```
 
-收集上述 fio 测试数据，结果如下图所示：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;收集上述 fio 测试数据，结果如下图所示：
 
-<img src="assets/用户态内核态对比1-1-100-100MBps限速.png" width="50%" />
+<div style="text-align: center">
 
-可以看到，用户态多路径软件的 IO 速度相较于内核态多路径软件有明显提升。
+<img src="assets/fig45-用户态内核态对比1-1-100-100MBps限速.png" width="50%" />
+
+</div>
+
+<div style="text-align: center">图45 用户态内核态多路径对比展示3</div>
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，用户态多路径软件的 IO 速度相较于内核态多路径软件有明显提升。
 
 ### 4.5 对接 QEMU 虚拟机展示
 
-以 [路径聚合展示](#_41-路径聚合展示) 部分搭建的场景举例，使用注入了本项目多路径模块后的 SPDK Vhost Target，按照 [环境搭建 - 通过 QEMU 虚拟机下发 IO](#_404-通过-qemu-虚拟机下发-io) 部分配置好 QEMU 虚拟机的存储后端，启动 QEMU：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;以 [路径聚合展示](#_41-路径聚合展示) 部分搭建的场景举例，使用注入了本项目多路径模块后的 SPDK Vhost Target，按照 [环境搭建 - 通过 QEMU 虚拟机下发 IO](#_404-通过-qemu-虚拟机下发-io) 部分配置好 QEMU 虚拟机的存储后端，启动 QEMU：
 
-
-
-在 QEMU 虚拟机中也可以使用 fio 命令正常下发 IO：
-
-
-
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在 QEMU 虚拟机中也可以使用 fio 命令正常下发 IO：
 
 ## 5 总结与反思
 
