@@ -180,7 +180,7 @@ h3 {
 
 </div>
 
-<div style="text-align: center">图5 SPDK 存储架构</div>
+<div style="text-align: center">图5 SPDK 存储架构 [<sup>8</sup>](#refer-anchor-8) </div>
 
 - bdev 的概念
 
