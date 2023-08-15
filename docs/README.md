@@ -122,7 +122,7 @@ h3 {
 
 - 存储协议支持：SPDK 支持多种存储协议，包括 NVMe（Non-Volatile Memory Express）和 iSCSI（Internet Small Computer System Interface）。这些协议是现代存储系统中常用的协议，SPDK 提供了相应的驱动程序和库，使开发者能够更方便地开发基于这些协议的存储应用程序。
 
-<div id="refer-anchor-15"></div>
+<div id="refer-anchor-spdk-application-bdev"></div>
 
 2. SPDK 应用的介绍
 
@@ -244,7 +244,7 @@ h3 {
 
 ### 2.2 总体设计架构
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;本项目完全在 SPDK 框架下实现。因此，根据 [研究现状调研](#12-研究现状调研) 部分有关于 [SPDK 的应用、SPDK 中的块设备（即 bdev 层）](#) 的内容，我们需要基于 bdev 层，对设备的多条路径进行组织与管理。如图5所示，本项目以劫持 SPDK 动态链接库的函数（如设备注册）为基础，在数据面上实现**冗余路径聚合**，保证数据流通，进而可以在控制面上根据 IO 返回情况，动态调整数据面路径，实现**故障处理**与**负载均衡**。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;本项目完全在 SPDK 框架下实现。因此，根据 [研究现状调研](#12-研究现状调研) 部分有关于 [SPDK 的应用、SPDK 中的块设备（即 bdev 层）](#refer-anchor-spdk-application-bdev) 的内容，我们需要基于 bdev 层，对设备的多条路径进行组织与管理。如图5所示，本项目以劫持 SPDK 动态链接库的函数（如设备注册）为基础，在数据面上实现**冗余路径聚合**，保证数据流通，进而可以在控制面上根据 IO 返回情况，动态调整数据面路径，实现**故障处理**与**负载均衡**。
 
 <div style="text-align: center">
 
@@ -252,7 +252,7 @@ h3 {
 
 </div>
 
-<div style="text-align: center">图5 <code>sump</code> 总体设计架构</div>
+<div style="text-align: center">图5 SUMP 总体设计架构</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在**实现基础**部分，我们劫持了原生的设备注册函数 `spdk_bdev_register` [<sup>3.4</sup>](#_34-注册模块) ，并替换了 `spdk_bdev_fn_table` [<sup>3.5</sup>](#_35-io-操作模块) 。只有劫持了 SPDK 库函数，我们的主要代码才能开始运行，我们封装的回调才能被注册。
 
@@ -546,9 +546,9 @@ h3 {
 
    - 主要功能：根据传入的 uuid，遍历全局变量尾队列 `ump_bdev_manage`，查找相应的 ump_bdev 设备
 
-   - 输入参数：spdk_uuid结构体指针uuid
+   - 输入参数：`spdk_uuid` 结构体指针uuid
 
-   - 返回值：查找成功则返回相应的ump_bdev结构体指针，否则返回NULL
+   - 返回值：查找成功则返回相应的 `ump_bdev` 结构体指针，否则返回NULL
 
    - 代码：
 
@@ -567,11 +567,11 @@ h3 {
      }
      ```
 
-2. ump_bdev_construct
+2. `ump_bdev_construct`
 
-   - 主要功能：根据传入的bdev设备，构建一个ump_bdev设备
+   - 主要功能：根据传入的 bdev 设备，构建一个 ump_bdev 设备
 
-   - 输入参数：spdk_bdev结构体指针bdev
+   - 输入参数：`spdk_bdev` 结构体指针 `bdev`
 
    - 返回值：0表示成功，其它表示失败
 
@@ -585,7 +585,7 @@ h3 {
 
       <div style="text-align: center">图15 <code>ump_bdev_construct</code> 主要流程</div>
 
-     &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如上图所示，**首先**为ump_spdk设备mbdev分配空间，并将bdev的属性复制过来，**接着**将新的函数表**umplib_fn_table** [<sup>3.4.1</sup>](#_341-函数表) 赋值给mbdev->bdev.fn_table，以方便按照自己的逻辑实现IO操作，**然后**初始化mbdev的spdk_bdev_list尾队列并将bdev加入，**最后**注册mbdev对应的io_device，并将mbdev添加到全局变量尾队列**ump_bdev_manage**中。
+     &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如上图所示，**首先**为 `ump_spdk` 设备 mbdev 分配空间，并将原设备（bdev）的属性复制过来，**接着**将新的函数表 **`umplib_fn_table`** [<sup>3.4.1</sup>](#_341-函数表) 赋值给 `mbdev->bdev.fn_table`，以方便按照自己的逻辑实现 IO 操作，**然后**初始化 mbdev 的 `spdk_bdev_list` 尾队列并将 bdev 加入，**最后**注册 mbdev 对应的 io_device，并将 mbdev 添加到全局变量尾队列 **`ump_bdev_manage`** 中。
 
    - 关键代码：
 
@@ -658,11 +658,11 @@ h3 {
      }
      ```
 
-3. ump_bdev_add_bdev
+3. `ump_bdev_add_bdev`
 
-   - 主要功能：将传入的spdk_bdev设备封装为spdk_list_bdev结构体，并添加到ump_bdev设备的spdk_bdev_list中
+   - 主要功能：将传入的 spdk_bdev 设备封装为 `spdk_list_bdev` 结构体，并添加到 ump_bdev 设备的 `spdk_bdev_list`中
 
-   - 输入参数：ump_bdev结构体指针mbdev、spdk_bdev结构体指针bdev
+   - 输入参数：`ump_bdev` 结构体指针 `mbdev`、`spdk_bdev` 结构体指针 `bdev`
 
    - 返回值：0表示成功，其它表示失败
 
@@ -686,11 +686,11 @@ h3 {
 
 ### 3.5 IO 操作模块
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;spdk中的块设备后端的函数表（spdk_bdev结构体的fn_table成员）提供了一组允许与后端通信的API，其中主要的读/写API是通过submit_request来实现的。因此，为了截取IO请求，以自己的逻辑实现路径下发，进而实现路径选择和IO加速等功能。正如 [3.2 代码框架](#anchor-321) 中的实现框架所示，我们实现了自己的函数表umplib_fn_table，并在设备构造时将其赋值给spdk_bdev结构体的fn_table成员。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SPDK 中的块设备后端的函数表（`spdk_bdev` 结构体的 `fn_table` 成员）提供了一组允许与后端通信的 API，其中主要的读/写 API 是通过 `submit_request` 来实现的。因此，为了截取 IO 请求，以自己的逻辑实现路径下发，进而实现路径选择和 IO 加速等功能。正如 [3.2 代码框架](#anchor-321) 中的实现框架所示，我们实现了自己的函数表 `umplib_fn_table`，并在设备构造时将其赋值给 `spdk_bdev` 结构体的 `fn_table` 成员。
 
 #### 3.4.1 函数表
 
-- 全局静态变量umplib_fn_table
+- 全局静态变量 `umplib_fn_table`
 
   ```c
   static const struct spdk_bdev_fn_table umplib_fn_table = {
@@ -706,34 +706,34 @@ h3 {
 
 - 各函数主要功能
 
-  - destruct：销毁后端块设备对象
-  - submit_request：处理IO请求
-  - io_type_supported：检查块设备是否支持某一指定的IO类型
-  - get_io_channel：从特定设备为调用线程获取一条IO通道
-  - dump_info_json：将特定驱动程序的信息输出到JSON流（可选）
-  - write_config_json：将特定bdev的RPC配置输出到JSON流（可选）
-  - get_spin_time：获取每个IO通道的spin时间（以微秒为单位，可选）
+  - `destruct`：销毁后端块设备对象
+  - `submit_request`：处理IO请求
+  - `io_type_supported`：检查块设备是否支持某一指定的IO类型
+  - `get_io_channel`：从特定设备为调用线程获取一条IO通道
+  - `dump_info_json`：将特定驱动程序的信息输出到JSON流（可选）
+  - `write_config_json`：将特定bdev的RPC配置输出到JSON流（可选）
+  - `get_spin_time`：获取每个IO通道的spin时间（以微秒为单位，可选）
 
 <div id="anchor-352"></div>
 
 #### 3.5.2 参数传递
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为了实现IO的异步操作，减少等待时间，我们需要在IO请求完成时，调用回调函数进行下一步处理，在这个过程中有一些变量需要进行保存传递。为此我们声明了ump_bdev_io_completion_ctx结构体，用于封装上下文，保存必要信息，并将其作为参数传递给回调函数。该结构体各参数如下：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为了实现 IO 的异步操作，减少等待时间，我们需要在 IO 请求完成时，调用回调函数进行下一步处理，在这个过程中有一些变量需要进行保存传递。为此我们声明了 `ump_bdev_io_completion_ctx` 结构体，用于封装上下文，保存必要信息，并将其作为参数传递给回调函数。该结构体各参数如下：
 
-- ch：一个spdk_io_channel结构体指针，表示用于访问IO设备的线程通道
-- bdev_io：一个spdk_bdev_io结构体指针，封装了块设备IO的信息
-- real_caller_ctx：指针类型，指向真正的回调函数参数
-- real_completion_cb：真正的块设备IO完成后的回调函数
+- `ch`：一个 `spdk_io_channel` 结构体指针，表示用于访问 IO 设备的线程通道
+- `bdev_io`：一个 `spdk_bdev_io` 结构体指针，封装了块设备 IO 的信息
+- `real_caller_ctx`：指针类型，指向真正的回调函数参数
+- `real_completion_cb`：真正的块设备 IO 完成后的回调函数
 
 <div id="anchor-353"></div>
 
 #### 3.5.3 IO请求
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在函数表各函数中，对我们最重要的是IO请求提交接口submit_request，即我们实现的ump_bdev_submit_request函数
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在函数表各函数中，对我们最重要的是 IO 请求提交接口 `submit_request`，即我们实现的 `ump_bdev_submit_request` 函数
 
-- 函数功能：处理IO请求
+- 函数功能：处理 IO 请求
 
-- 输入参数：spdk_io_channel结构体指针ch、spdk_bdev_io指针bdev_io
+- 输入参数：`spdk_io_channel` 结构体指针 `ch`、`spdk_bdev_io` 指针 `bdev_io`
 
 - 返回值：0表示成功，-1表示失败
 
@@ -747,7 +747,7 @@ h3 {
 
   <div style="text-align: center"> 图16 IO 请求主要流程 </div>
 
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图16所示，函数**首先**为ump_bdev_io_completion_ctx结构体**ump_completion_ctx**分配空间并填充各字段，**接着**将回调函数设置为**ump_bdev_io_completion_cb**，将上下文参数设置为ump_completion_ctx，再调用函数spdk_io_channel_get_ctx获取对应的ump_dev_channel，调用函数spdk_io_channel_get_io_device获取ump_dev，最后调用函数**ump_bdev_find_iopath**获取IO路径，并调用真正函数表中submit_request函数，处理IO请求。
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图16所示，函数**首先**为 `ump_bdev_io_completion_ctx` 结构体 **`ump_completion_ctx`** 分配空间并填充各字段，**接着**将回调函数设置为 **`ump_bdev_io_completion_cb`**，将上下文参数设置为 `ump_completion_ctx`，再调用函数 `spdk_io_channel_get_ctx` 获取对应的 `ump_dev_channel` ，调用函数 `spdk_io_channel_get_io_device` 获取 `ump_dev`，最后调用函数 **`ump_bdev_find_iopath`** 获取IO路径，并调用真正函数表中 `submit_request` 函数，处理 IO 请求。
 
 - 关键代码：
 
@@ -787,9 +787,9 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;正如 [3.5.3 IO 请求](#anchor-353) 中所示，我们将 IO 请求完成的回调函数定义为 `ump_bdev_io_completion_cb` ，为实现故障处理，我们需要在回调函数中根据返回状态，判断 IO 是否成功完成，若 IO 失败，需进一步实现故障切换，并注册一个 poller 来实现故障恢复。下面详细介绍 `ump_bdev_io_completion_cb` 函数。
 
-- 函数功能：IO请求完成的回调函数，进行路径状态的更新。IO请求成功时，执行真正的回调函数；失败时进行故障处理，如故障切换等等。
+- 函数功能：IO 请求完成的回调函数，进行路径状态的更新。IO 请求成功时，执行真正的回调函数；失败时进行故障处理，如故障切换等等。
 
-- 输入参数：一个spdk_bdev_io结构体指针bdev_io、指示请求是否成功的布尔值success、回调函数参数cb_arg [<sup>3.5.2</sup>](#anchor-352)
+- 输入参数：一个 `spdk_bdev_io` 结构体指针 `bdev_io`、指示请求是否成功的布尔值 `success`、回调函数参数 `cb_arg` [<sup>3.5.2</sup>](#anchor-352)
 
 - 返回值：无
 
