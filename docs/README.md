@@ -15,7 +15,7 @@ h3 {
 }
 </style> -->
 
-<!-- <font size=6> <center> **SPDK 用户态 IO 多路径软件项目文档** </center> </font> -->
+<!-- <font size=6> <center> **SPDK 用户态 IO 多路径软件决赛文档** </center> </font> -->
 
 <!-- <font size=5> <center> **目录** </center> </font> -->
 
@@ -1157,11 +1157,11 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 - [与内核态多路径对比展示](#_44-与内核态多路径对比展示)
 - [对接 QEMU 虚拟机展示](#_45-对接-QEMU-虚拟机展示)
 
-### 4.0 环境搭建
+### 4.1 环境搭建
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;测试环境如下图所示：
 
-#### 4.0.0 安装 SPDK 和本项目模块
+#### 4.1.1 安装 SPDK 和本项目模块
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;下载 SPDK ，将其编译成**动态链接库**，启用 iSCSI 功能，并将 NVMe 磁盘挂载到 SPDK **用户态驱动**下：
 
@@ -1181,7 +1181,7 @@ git clone https://gitlab.eduxiji.net/202318123111333/project1466467-176092.git
 mv project1466467-176092 sump
 ```
 
-#### 4.0.1 启动 NVMe over TCP 存储端
+#### 4.1.2 启动 NVMe over TCP 存储端
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;开启基于 NVMe over TCP 存储网络协议的**存储端**：
 
@@ -1218,7 +1218,7 @@ sudo ./target.sh
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;注：每次运行时，只能选择一种存储端启动
 
-#### 4.0.2 启动 SPDK iSCSI Target 存储端
+#### 4.1.3 启动 SPDK iSCSI Target 存储端
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;开启基于 iSCSI 存储网络协议的**存储端**：
 
@@ -1243,7 +1243,7 @@ sudo ./target.sh -s iscsi
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;注：每次运行时，只能选择一种存储端启动
 
-#### 4.0.3 启动 SPDK vhost Target 主机端
+#### 4.1.4 启动 SPDK vhost Target 主机端
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;启动基于 Vhost-user 协议的 Virtualized IO 主机端（相关于 QEMU 虚拟机的存储后端）：
 
@@ -1292,7 +1292,7 @@ sudo ./vhost.sh -q qemu -s iscsi
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;注：每次运行时，只能选择一种存储端链接
 
-#### 4.0.4 通过 QEMU 虚拟机下发 IO
+#### 4.1.5 通过 QEMU 虚拟机下发 IO
 
 > 需要先通过[下载链接]()将 QEMU 镜像下载至 /var/tmp/guest_os_image.img
 
@@ -1370,7 +1370,7 @@ cd /mnt
 rpm -ivh *.rpm --nodeps --force
 ```
 
-#### 4.0.6 通过 NBD 下发 IO
+#### 4.1.6 通过 NBD 下发 IO
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为方便对多路径块设备的测试，也可以将其直接挂载到 NBD 磁盘，从而下发 IO：
 
@@ -1389,7 +1389,7 @@ cd module/sump/scripts
 sudo ./vhost.sh
 ```
 
-#### 4.0.7 使用 tc 和 iptables 命令对端口限速
+#### 4.1.7 使用 tc 和 iptables 命令对端口限速
 
 为模拟真实存储网络中，每条链路带宽受限的场景，我们使用 tc 和 iptables 命令对端口进行限速：
 
@@ -1426,7 +1426,7 @@ sudo tc qdisc del dev lo root handle 1:0
 sudo module/sump/scripts/port_limit.sh 1 1 100 100
 ```
 
-### 4.1 路径聚合展示
+### 4.2 路径聚合展示
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;首先按照 [环境搭建 - 启动 NVMe over TCP 存储端](#_401-启动-nvme-over-tcp-存储端) 部分配置好 NVMe over TCP 存储端
 
@@ -1499,7 +1499,7 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看出，在每条路径带宽受限的场景下，多路径的速度约为单路径速度的 4 倍，因为多路径软件聚合了 4 条路径。
 
-### 4.2 故障处理展示
+### 4.3 故障处理展示
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;继续以 [路径聚合展示](#_41-路径聚合展示) 部分搭建的场景举例，如果直接使用原生的 SPDK Vhost Target，将连接的一条 IO 路径挂载到 NBD 硬盘上，再使用 fio 工具 ，对这块 NBD 硬盘进行 IO 操作：
 
@@ -1581,7 +1581,7 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由此可见，我们的多路径软件具有故障切换和故障恢复功能，可以保持 IO 的顺利进行，这是原生 SPDK 单路径设备难以做到的。
 
-### 4.3 负载均衡展示
+### 4.4 负载均衡展示
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;继续以 [路径聚合展示](#_41-路径聚合展示) 部分搭建的场景举例，使用注入了本项目多路径模块后的 SPDK Vhost Target，在启动时指定不同的负载均衡算法，将聚合好的多路径块设备挂载到同样的 NBD 硬盘上，再使用 fio 命令，对这块 NBD 硬盘进行 IO 操作。
 
@@ -1619,7 +1619,7 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;接下来分别展示各个负载均衡算法各条路径的累积 IO 量，其中 path0 和 path1 是被限速到 1MBps 的路径，path2 和 path3 是被限速到 100MBps 的路径。
 
-#### 4.3.1 轮询算法（Round Robin）
+#### 4.4.1 轮询算法（Round Robin）
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定 Round Robin 负载均衡算法的启动命令为：
 
@@ -1640,7 +1640,7 @@ sudo ./vhost.sh -m robin
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，各条路径累积收到的 IO 几乎一致，即有一半的 IO 会被堆积在慢速路径上，导致总体速度大幅下降。
 
-#### 4.3.2 随机算法（Random）
+#### 4.4.2 随机算法（Random）
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定随机负载均衡算法的启动命令为：
 
@@ -1661,7 +1661,7 @@ sudo ./vhost.sh -m random
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，各条路径累积收到的 IO 几乎一致，即有一半的 IO 会被堆积在慢速路径上，导致总体速度大幅下降。
 
-#### 4.3.3 哈希算法（Hash）
+#### 4.4.3 哈希算法（Hash）
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定哈希负载均衡算法的启动命令为：
 
@@ -1682,7 +1682,7 @@ sudo ./vhost.sh -m hash
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，各条路径累积收到的 IO 几乎一致，即有一半的 IO 会被堆积在慢速路径上，导致总体速度大幅下降。
 
-#### 4.3.4 权重算法（Weight）
+#### 4.4.4 权重算法（Weight）
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定权重负载均衡算法的启动命令为：
 
@@ -1703,7 +1703,7 @@ sudo ./vhost.sh -m weight
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，通过设置权重，可以让更多的 IO 通过较快的路径下发，但还是有较多 IO 堆积在慢速路径上，使得总体速度大幅下降。
 
-#### 4.3.5 最短平均时延算法（Service Time）
+#### 4.4.5 最短平均时延算法（Service Time）
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定最短平均时延算法的启动命令为：
 
@@ -1724,7 +1724,7 @@ sudo ./vhost.sh -m time
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，大部分 IO 可以通过较快的 path2 和 path3 路径下发，只有少部分 IO 经过较慢路径，所以总体速度相对于静态负载均衡算法有明显提升。
 
-#### 4.3.6 最大平均速度算法（Average Rate）
+#### 4.4.6 最大平均速度算法（Average Rate）
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定最大平均速度算法的启动命令为：
 
@@ -1745,7 +1745,7 @@ sudo ./vhost.sh -m avg_rate
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，大部分 IO 可以通过较快的 path2 和 path3 路径下发，只有少部分 IO 经过较慢路径，所以总体速度相对于静态负载均衡算法有明显提升。
 
-#### 4.3.7 队列深度算法（Queue Length）
+#### 4.4.7 队列深度算法（Queue Length）
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定队列深度算法的启动命令为：
 
@@ -1766,7 +1766,7 @@ sudo ./vhost.sh -m queue
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，几乎所有 IO 都可以通过较快的 path2 和 path3 路径下发，只有少部分 IO 经过较慢路径，所以总体速度相对于静态负载均衡算法有质的飞跃。
 
-### 4.4 与内核态多路径对比展示
+### 4.5 与内核态多路径对比展示
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;首先按照 [环境搭建 - 启动 SPDK iSCSI Target 存储端](#_402-启动-spdk-iscsi-target-存储端) 部分配置好 SPDK iSCSI 存储端，然后按照 [环境搭建 - _403-启动-spdk-vhost-target-主机端](#_403-启动-spdk-vhost-target-主机端) 部分连接 SPDK iSCSI 存储端，按照 [环境搭建 - 使用 tc 和 iptables 命令对端口限速](#_407-使用-tc-和-iptables-命令对端口限速) 部分对 4 条路径分别限速为 10MBps、10MBps、500MBps 和 500MBps ，即总带宽为 1020MBps ，将聚合好的多路径块设备挂载到 NBD 硬盘上，再使用如下 fio 命令，对这块 NBD 硬盘进行 IO 操作：
 
@@ -1843,7 +1843,7 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，用户态多路径软件的 IO 速度相较于内核态多路径软件有明显提升。
 
-### 4.5 对接 QEMU 虚拟机展示
+### 4.6 对接 QEMU 虚拟机展示
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;以 [路径聚合展示](#_41-路径聚合展示) 部分搭建的场景举例，使用注入了本项目多路径模块后的 SPDK Vhost Target，按照 [环境搭建 - 通过 QEMU 虚拟机下发 IO](#_404-通过-qemu-虚拟机下发-io) 部分配置好 QEMU 虚拟机的存储后端，启动 QEMU：
 
