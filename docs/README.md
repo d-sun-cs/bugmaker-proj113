@@ -368,9 +368,9 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SPDK 线程模型是基于无锁异步编程原则设计，其主要包括 reactor 、thread 和 poller 三个概念。如图8所示，我们以两个 CPU 物理核为例，阐述 SPDK 的线程机制。
 
-- reactor 是运行在 CPU 上的线程，与一个物理核绑定，负责处理事件、轮询协程、执行回调函数等，reactor 直接可以通过 event 无锁队列来传递消息，实现异步调用。
-- thread 是 SPDK 抽象出来的线程，由 reactor 创建和销毁，可以在不同的 reactor 之间迁移，其也有一个无锁队列，用于接收其他 thread 发送过来的消息，实现协程间通信。
-- poller 是 SPDK 中用于实现协程逻辑的机制，可以让 reactor 周期性地执行一些函数，如查看设备状态、处理IO请求等，每个 poller 有一个周期和优先级，reactor 在轮询时会根据这些参数来决定是否执行 poller 注册的函数。poller 可以在任何 reactor 上创建、销毁和迁移。
+- **reactor** 是运行在 CPU 上的线程，与一个物理核绑定，负责处理事件、轮询协程、执行回调函数等，reactor 直接可以通过 event 无锁队列来传递消息，实现异步调用。
+- **thread** 是 SPDK 抽象出来的线程，由 reactor 创建和销毁，可以在不同的 reactor 之间迁移，其也有一个无锁队列，用于接收其他 thread 发送过来的消息，实现协程间通信。
+- **poller** 是 SPDK 中用于实现协程逻辑的机制，可以让 reactor 周期性地执行一些函数，如查看设备状态、处理IO请求等，每个 poller 有一个周期和优先级，reactor 在轮询时会根据这些参数来决定是否执行 poller 注册的函数。poller 可以在任何 reactor 上创建、销毁和迁移。
 
 <div style="text-align: center">
 
@@ -901,7 +901,7 @@ h3 {
 
 <div style="text-align: center">图19 failback 具体流程</div>
 
-##### (3) 代码实现
+##### (3) 关键代码
 
 ```c
 void ump_failback(struct ump_bdev_iopath *iopath, struct spdk_bdev_io *bdev_io)
@@ -1629,7 +1629,7 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 <div style="text-align: center">
 
-<img src="assets/fig33-单多路径故障处理对比10Mbps限速.png" width="50%" />
+<img src="assets/fig33-单多路径故障处理对比10Mbps限速.png" width="70%" />
 
 </div>
 
@@ -1932,6 +1932,8 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 </div>
 
 <div style="text-align: center">图49 在 QEMU 虚拟机中下发 IO</div>
+
+综上所述，注入我们的多路径模块后，SPDK Vhost Target 依然可以顺利对接 QEMU 虚拟机，提供一块高可用高性能的多路径磁盘。
 
 ## 5 总结与反思
 
