@@ -22,7 +22,7 @@
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在虚拟化云计算场景下，**计算结点**与**存储结点**分离，计算结点要通过**网络**将 **IO 请求**发送至存储结点，存储结点再通过**网络**将 **IO 响应**发送至计算结点。传统的基于**内核态驱动**的 IO 和**内核多路径软件**可以应用于此场景，但这样会导致较为频繁地内核陷入陷出，加长了虚拟机的 IO 路径，减慢了 IO 速度：
 
-<img src="assets/blank.png" width="15%" height="0"/><img src="assets/fig1-传统内核多路径.png" width="70%" />
+<img src="assets/blank.png" width="10%" height="0"/><img src="assets/fig1-传统内核多路径.png" width="80%" />
 
 <img src="assets/blank.png" width="40%" height="0"/>图1 传统内核多路径的方案
 
@@ -30,7 +30,7 @@
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;将上述场景具体一点来讲，在存储结点，可以使用 **SPDK NVMe-oF Target** 提供远程的 IO 功能，在计算结点，可以使用 **QEMU 以及 SPDK Vhost Target** 为虚拟机处理 IO，其中 SPDK Vhost Target 既作为半虚拟化 QEMU 进行磁盘 IO 的后端，又负责连接远程存储结点的 SPDK NVMe-oF Target，如图2所示：
 
-<img src="assets/blank.png" width="15%" height="0"/><img src="assets/fig2-mp1.png" width="70%" />
+<img src="assets/blank.png" width="10%" height="0"/><img src="assets/fig2-mp1.png" width="80%" />
 
 <img src="assets/blank.png" width="40%" height="0"/>图2 SPDK 原生无多路径的方案
 
@@ -38,7 +38,7 @@
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们的实现方案可以简要概括为：通过**劫持动态链接库**的方式，在**无侵入、不修改 SPDK 原本代码**的基础上，为 SPDK 扩展一个**用户态多路径组件**，这个模块依然运行在用户态下，**拦截 SPDK 原生组件创建的远程 IO 路径**，并将其统一管理，聚合成一条高效可靠的路径，再提供给 SPDK 原生模块，让其像使用原生 IO 路径一样的方式使用这条聚合多路径，并再在此基础上进一步开发，实现**故障处理、负载均衡**等多路径功能，如图3所示。
 
-<img src="assets/blank.png" width="15%" height="0"/><img src="assets/fig3-mp2.png" width="70%" />
+<img src="assets/blank.png" width="10%" height="0"/><img src="assets/fig3-mp2.png" width="80%" />
 
 <img src="assets/blank.png" width="40%" height="0"/>图3 注入本项目多路径模块的方案
 
