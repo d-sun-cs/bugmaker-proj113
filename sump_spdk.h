@@ -1,4 +1,6 @@
-// ljx:本文件将一些spdk的结构体做声明，防止用到的一些结构体无法找到成员
+// 本文件将一些spdk的结构体做声明，防止用到的一些结构体无法找到成员
+
+
 struct nvme_ctrlr_opts {
 	uint32_t prchk_flags;
 	int32_t ctrlr_loss_timeout_sec;
@@ -65,10 +67,8 @@ struct nvme_ctrlr {
 	struct nvme_async_probe_ctx		*probe_ctx;
 
 	pthread_mutex_t				mutex;
-	uint32_t size;		// 修改ljx
 };
 
-// ljx 👇
 #define SPDK_MAX_THREAD_NAME_LEN	256
 #define SPDK_MAX_POLLER_NAME_LEN	256
 enum bdev_nvme_multipath_policy {
@@ -195,4 +195,3 @@ timed_poller_compare(struct spdk_poller *poller1, struct spdk_poller *poller2)
 }
 
 RB_GENERATE_STATIC(timed_pollers_tree, spdk_poller, node, timed_poller_compare);
-// ljx👆

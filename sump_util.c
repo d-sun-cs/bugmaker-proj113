@@ -43,6 +43,13 @@ struct ump_bdev *get_ump_bdev_by_uuid(struct spdk_uuid *uuid)
     return NULL;
 }
 
+/********************************************************
+* Function name:    ump_io_queue_init
+* Description:      初始化存储 IO 操作信息的队列
+* Parameter:
+*   @t_queue        存储 IO 操作信息的队列
+* Return:           NULL      
+**********************************************************/
 void ump_io_queue_init(struct io_queue *t_queue)
 {
     TAILQ_INIT(&t_queue->time_list);
@@ -53,6 +60,13 @@ void ump_io_queue_init(struct io_queue *t_queue)
     t_queue->io_size_all = 0;
 }
 
+/********************************************************
+* Function name:    ump_iopath_init
+* Description:      初始化路径状态
+* Parameter:
+*   @iopath         要初始化的路径（ump_bdev_iopath结构体指针）
+* Return:           NULL      
+**********************************************************/
 void ump_iopath_init(struct ump_bdev_iopath *iopath)
 {
     iopath->available = true;

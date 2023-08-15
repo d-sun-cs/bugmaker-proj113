@@ -1,11 +1,14 @@
 #include "sump.h"
 
+/***************************************************************************/
+/****************************** fn_table begin *****************************/
+/***************************************************************************/
+
 /* 获取 I/O channel */
 struct spdk_io_channel *ump_bdev_get_io_channel(void *ctx)
 {
     return spdk_get_io_channel(ctx);
 }
-
 
 /********************************************************
 * Function name:    ump_bdev_submit_request
@@ -65,6 +68,49 @@ void ump_bdev_submit_request(struct spdk_io_channel *ch, struct spdk_bdev_io *bd
     // sump_printf("after bdev->fn_table->submit_request\n");
 
 err:
-    /* todo io complete */
     return;
 }
+
+/* 销毁后端块设备对象 */
+int ump_bdev_destruct(void *ctx)
+{
+    sump_printf("ump_bdev_destruct\n");
+    return 0;
+}
+
+/* 判断是否支持某种I/O类型 */
+bool ump_bdev_io_type_supported(void *ctx, enum spdk_bdev_io_type io_type)
+{
+    struct ump_bdev *mbdev = ctx;
+    struct spdk_list_bdev *list_bdev = TAILQ_FIRST(&mbdev->spdk_bdev_list);
+    struct spdk_bdev *bdev = list_bdev->bdev;
+
+    return bdev->fn_table->io_type_supported(bdev->ctxt, io_type);
+}
+
+/* 将特定驱动程序的信息输出到JSON流（可选） */
+int ump_bdev_dump_info_json(void *ctx, struct spdk_json_write_ctx *w)
+{
+    struct ump_bdev *mbdev = ctx;
+    struct spdk_list_bdev *list_bdev = TAILQ_FIRST(&mbdev->spdk_bdev_list);
+    struct spdk_bdev *bdev = list_bdev->bdev;
+
+    return bdev->fn_table->dump_info_json(bdev->ctxt, w);
+}
+
+/* 将特定bdev的RPC配置输出到JSON流（可选） */
+void ump_bdev_write_config_json(struct spdk_bdev *bdev, struct spdk_json_write_ctx *w)
+{
+    sump_printf("ump_bdev_write_config_json\n");
+}
+
+/* 获取每个I/O通道的spin时间（以微秒为单位，可选） */
+uint64_t ump_bdev_get_spin_time(struct spdk_io_channel *ch)
+{
+    sump_printf("ump_bdev_get_spin_time\n");
+    return 0;
+}
+
+/***************************************************************************/
+/******************************* fn_table end ******************************/
+/***************************************************************************/

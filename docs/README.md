@@ -1435,7 +1435,7 @@ sudo module/sump/scripts/port_limit.sh 1 1 100 100
 
 </div>
 
-<div style="text-align: center">图21 聚合效果1</div>
+<div style="text-align: center">图21 聚合展示1</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;这里配置了 4 个监听端口，也就是说，主机端可以与存储存储端建立**4 条 IO 路径**远程连接
 
@@ -1449,7 +1449,7 @@ sudo module/sump/scripts/port_limit.sh 1 1 100 100
 
 </div>
 
-<div style="text-align: center">图22 聚合效果2</div>
+<div style="text-align: center">图22 聚合展示2</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，当检测到 uuid 相同时，即检测到同一设备的多条存储链路时，SPDK Vhost Target 的原生机制会报错，不允许多路径的建立。这说明原生的 SPDK 是**不支持通用多路径**功能的。
 
@@ -1461,7 +1461,7 @@ sudo module/sump/scripts/port_limit.sh 1 1 100 100
 
 </div>
 
-<div style="text-align: center">图23 聚合效果3</div>
+<div style="text-align: center">图23 聚合展示3</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，这次 4 条链接均连接成功，且查询结果只显示**聚合成功的一个块设备**，即本项目模块开发的多路径块设备
 
@@ -1473,7 +1473,7 @@ sudo module/sump/scripts/port_limit.sh 1 1 100 100
 
 </div>
 
-<div style="text-align: center">图24 聚合效果4</div>
+<div style="text-align: center">图24 聚合展示4</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，另一个存储端设备的 4 条路径被聚合成为一个新的多路径块设备，其 uuid 与之前的多路径块设备有所不同。
 
@@ -1556,19 +1556,23 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;下图对比了单路径和多路径在面临故障时的 IO 速度，多路径在面对故障时能进行**故障切换**，依然可以通过其他路径下发 IO，保证**高可用性**，当故障路径重连时，还可以进行**故障恢复**，将速度提升回故障前，而 SPDK 原生单路径就不能处理这种故障，只能被迫中断 IO：
 
-<img src="assets/单多路径故障处理对比10Mbps限速.png" width="50%" />
+<div style="text-align: center">
 
-<div style="text-align: center">单路径与多路径故障处理对比（10MBps 限速）</div>
+<img src="assets/fig31-单多路径故障处理对比10Mbps限速.png" width="50%" />
+
+</div>
+
+<div style="text-align: center">图31 单路径与多路径故障处理对比（10MBps 限速）</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们还计算了多路径模块中各条路径累积 IO 总量，如下图所示：
 
 <div style="text-align: center">
 
-<img src="assets/fig31-多路径故障处理10MBps限速.png" width="50%" />
+<img src="assets/fig32-多路径故障处理10MBps限速.png" width="50%" />
 
 </div>
 
-<div style="text-align: center">图31 多路径故障处理（10MBps 限速）</div>
+<div style="text-align: center">图32 多路径故障处理（10MBps 限速）</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，当 path1 端口断开后，其 IO 速度降为 0 ，但其他路径可以正常下发 IO，只是总体速度有所下降；当 path1 端口重连后，其 IO 速度又回升为原来的速度，总体速度也恢复至原来的速度。
 
@@ -1582,23 +1586,37 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 <div style="text-align: center">
 
-<img src="assets/多路径负载均衡1-1-100-100MBps限速.png" width="50%" />
+<img src="assets/fig33-多路径负载均衡1-1-100-100MBps限速.png" width="50%" />
 
 </div>
 
+<div style="text-align: center">图33 多路径负载均衡算法效果（静态与动态）</div>
+
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;其中四种静态负载均衡算法的测试结果如下：
 
-<img src="assets/多路径负载均衡（静态）1-1-100-100MBps限速.png" width="50%" />
+<div style="text-align: center">
+
+<img src="assets/fig34-多路径负载均衡（静态）1-1-100-100MBps限速.png" width="50%" />
+
+</div>
+
+<div style="text-align: center">图34 多路径负载均衡算法效果（静态）</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;其中三种动态负载均衡算法的测试结果如下：
 
-<img src="assets/多路径负载均衡（动态）1-1-100-100MBps限速.png" width="50%" />
+<div style="text-align: center">
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到动态负载均衡算法的速度远高于静态负载均衡算法，在动态负载均衡算法中，队列深度算法的表现最好。
+<img src="assets/fig35-多路径负载均衡（动态）1-1-100-100MBps限速.png" width="50%" />
+
+</div>
+
+<div style="text-align: center">图35 多路径负载均衡算法效果（动态）</div>
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到动态负载均衡算法的速度**远高于**静态负载均衡算法，在动态负载均衡算法中，**队列深度算法的表现最好**。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;接下来分别展示各个负载均衡算法各条路径的累积 IO 量，其中 path0 和 path1 是被限速到 1MBps 的路径，path2 和 path3 是被限速到 100MBps 的路径。
 
-#### 4.3.1 Round Robin 算法
+#### 4.3.1 轮询算法（Round Robin）
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定 Round Robin 负载均衡算法的启动命令为：
 
@@ -1611,13 +1629,15 @@ sudo ./vhost.sh -m robin
 
 <div style="text-align: center">
 
-<img src="assets/负载均衡-轮询（累计IO总量）.png" width="50%" />
+<img src="assets/fig36-负载均衡-轮询（累计IO总量）.png" width="50%" />
 
 </div>
 
+<div style="text-align: center">图36 负载均衡算法-轮询（累计IO总量）</div>
+
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，各条路径累积收到的 IO 几乎一致，即有一半的 IO 会被堆积在慢速路径上，导致总体速度大幅下降。
 
-#### 4.3.2 随机算法
+#### 4.3.2 随机算法（Random）
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定随机负载均衡算法的启动命令为：
 
@@ -1630,13 +1650,15 @@ sudo ./vhost.sh -m random
 
 <div style="text-align: center">
 
-<img src="assets/负载均衡-随机（累计IO总量）.png" width="50%" />
+<img src="assets/fig37-负载均衡-随机（累计IO总量）.png" width="50%" />
 
 </div>
 
+<div style="text-align: center">图37 负载均衡算法-随机（累计IO总量）</div>
+
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，各条路径累积收到的 IO 几乎一致，即有一半的 IO 会被堆积在慢速路径上，导致总体速度大幅下降。
 
-#### 4.3.3 哈希算法
+#### 4.3.3 哈希算法（Hash）
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定哈希负载均衡算法的启动命令为：
 
@@ -1649,13 +1671,15 @@ sudo ./vhost.sh -m hash
 
 <div style="text-align: center">
 
-<img src="assets/负载均衡-哈希（累计IO总量）.png" width="50%" />
+<img src="assets/fig38-负载均衡-哈希（累计IO总量）.png" width="50%" />
 
 </div>
 
+<div style="text-align: center">图38 负载均衡算法-哈希（累计IO总量）</div>
+
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，各条路径累积收到的 IO 几乎一致，即有一半的 IO 会被堆积在慢速路径上，导致总体速度大幅下降。
 
-#### 4.3.4 权重算法
+#### 4.3.4 权重算法（Weight）
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定权重负载均衡算法的启动命令为：
 
@@ -1668,14 +1692,15 @@ sudo ./vhost.sh -m weight
 
 <div style="text-align: center">
 
-<img src="assets/负载均衡-权重（累计IO总量）.png" width="50%" />
+<img src="assets/fig39-负载均衡-权重（累计IO总量）.png" width="50%" />
 
 </div>
 
+<div style="text-align: center">图39 负载均衡算法-权重（累计IO总量）</div>
+
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，通过设置权重，可以让更多的 IO 通过较快的路径下发，但还是有较多 IO 堆积在慢速路径上，使得总体速度大幅下降。
 
-
-#### 4.3.5 最短平均时延算法
+#### 4.3.5 最短平均时延算法（Service Time）
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定最小平均时延算法的启动命令为：
 
@@ -1688,13 +1713,15 @@ sudo ./vhost.sh -m time
 
 <div style="text-align: center">
 
-<img src="assets/负载均衡-最短平均时延（累计IO总量）.png" width="50%" />
+<img src="assets/fig40-负载均衡-最短平均时延（累计IO总量）.png" width="50%" />
 
 </div>
 
+<div style="text-align: center">图40 负载均衡算法-最短平均时延（累计IO总量）</div>
+
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，大部分 IO 可以通过较快的 path2 和 path3 路径下发，只有少部分 IO 经过较慢路径，所以总体速度相对于静态负载均衡算法有明显提升。
 
-#### 4.3.6 最快平均速度算法
+#### 4.3.6 最快平均速度算法（Average Rate）
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指定最快平均速度算法的启动命令为：
 
@@ -1707,13 +1734,15 @@ sudo ./vhost.sh -m avg_rate
 
 <div style="text-align: center">
 
-<img src="assets/负载均衡-最大平均速度（累计IO总量）.png" width="50%" />
+<img src="assets/fig41-负载均衡-最大平均速度（累计IO总量）.png" width="50%" />
 
 </div>
 
+<div style="text-align: center">图41 负载均衡算法-最短平均时延（累计IO总量）</div>
+
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，大部分 IO 可以通过较快的 path2 和 path3 路径下发，只有少部分 IO 经过较慢路径，所以总体速度相对于静态负载均衡算法有明显提升。
 
-#### 4.3.7 队列深度算法
+#### 4.3.7 队列深度算法（Queue Length）
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;指队列深度算法算法的启动命令为：
 

@@ -4,10 +4,8 @@
 struct ump_bdev_manage ump_bdev_manage;
 /* 全局变量，保存真正处理设备注册的函数指针 */
 int (*real_spdk_bdev_register)(struct spdk_bdev *bdev);
-// /* 全局变量，劫持spdk_nvme_ctrlr_reconnect_poll_async函数，用于实现failback */
-// int (*real_spdk_nvme_ctrlr_reconnect_poll_async)(struct spdk_nvme_ctrlr *ctrlr);    // ljx
 /* 全局变量，保存所有的ump_channel */
-TAILQ_HEAD(, ump_bdev_channel) g_ump_bdev_channels;                                 // ljx
+TAILQ_HEAD(, ump_bdev_channel) g_ump_bdev_channels;                                
 
 
 /***********************************************************************
@@ -18,46 +16,9 @@ void __attribute__((constructor)) ump_init(void)
 {
     sump_printf("ump init start...\n");
     real_spdk_bdev_register = dlsym(RTLD_NEXT, "spdk_bdev_register");
-    // real_spdk_nvme_ctrlr_reconnect_poll_async = dlsym(RTLD_NEXT, "spdk_nvme_ctrlr_reconnect_poll_async");       // ljx
-    sump_printf("real_spdk_bdev_register = %p.\n", real_spdk_bdev_register);                                    // ljx
-    // sump_printf("real_spdk_nvme_ctrlr_reconnect_poll_async = %p.\n", real_spdk_nvme_ctrlr_reconnect_poll_async);
-    
-    TAILQ_INIT(&g_ump_bdev_channels); // ljx
+    sump_printf("real_spdk_bdev_register = %p.\n", real_spdk_bdev_register);                                        
+    TAILQ_INIT(&g_ump_bdev_channels); 
 }
-
-// // ljx: 劫持spdk_nvme_ctrlr_reconnect_poll_async函数，方便failback时，对我们的数据结构做出更改
-// int
-// spdk_nvme_ctrlr_reconnect_poll_async(struct spdk_nvme_ctrlr *ctrlr)
-// {
-//     struct nvme_ctrlr *nvme_ctrlr = (struct nvme_ctrlr *)ctrlr;
-//     if(nvme_ctrlr->size == sizeof(struct nvme_ctrlr))
-//     {
-//         int rc = real_spdk_nvme_ctrlr_reconnect_poll_async(nvme_ctrlr->ctrlr);
-//         if(rc == 0)
-//         {
-//             struct ump_bdev_iopath *iopath;
-//             struct ump_bdev_channel *ch;
-//             TAILQ_FOREACH(ch, &g_ump_bdev_channels, tailq)
-//             {
-//                 TAILQ_FOREACH(iopath, &ch->iopath_list, tailq)
-//                 {
-//                     printf("iopath->bdev->name:%s, nvme_ctrlr->nbdev_ctrlr->name:%s\n",iopath->bdev->name, nvme_ctrlr->nbdev_ctrlr->name);
-//                     if (!iopath->available && strstr(iopath->bdev->name, nvme_ctrlr->nbdev_ctrlr->name))
-//                     {
-//                         printf("iopath %s reconnect successful!\n",iopath->bdev->name);
-//                         iopath->available = true;
-//                     }
-//                 }
-//             }
-//             printf("\nspdk_nvme_ctrlr_reconnect_poll_async:reset successfully\n\n");
-//         }
-//         return rc;
-//     }
-//     else
-//     {
-//         return real_spdk_nvme_ctrlr_reconnect_poll_async(ctrlr);
-//     }
-// }
 
 
 /********************************************************
@@ -252,15 +213,7 @@ int ump_bdev_add_bdev(struct ump_bdev *mbdev, struct spdk_bdev *bdev)
                 struct ump_bdev_iopath *iopath = calloc(1, sizeof(struct ump_bdev_iopath));
                 iopath->io_channel = bdev->fn_table->get_io_channel(bdev->ctxt);
                 iopath->bdev = bdev;
-                // iopath->io_time = 0; 
                 iopath->id = ch->max_id++;       
-                // iopath->available = true;
-                // iopath->io_incomplete = 0;  // 未完成任务数初始化为0
-                // iopath->reconnecting = false;
-                // ump_io_queue_init(&iopath->io_read_queue);         // io时间初始化为最小，确保一开始每一条路径都会被加进去
-                // ump_io_queue_init(&iopath->io_write_queue);
-                // iopath->read_rate = 10e32;
-                // iopath->write_rate = 10e32;
                 ump_iopath_init(iopath);
                 count[iopath->id] = 0;
                 TAILQ_INSERT_TAIL(&ch->iopath_list, iopath, tailq);

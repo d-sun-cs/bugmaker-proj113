@@ -483,6 +483,11 @@ void update_iopath_detail(struct io_queue_ele *time_ele, struct io_queue *t_queu
 /**********************************************************************************/
 
 
+
+/*************************************************************************/
+/***************************io channel begin*****************************/
+/*************************************************************************/
+
 /********************************************************
 * Function name:    ump_bdev_channel_clear_all_iopath
 * Description:      释放所有I/O channel
@@ -565,36 +570,6 @@ err:
 }
 
 /********************************************************
-* Function name:    ump_io_count_reset_fn
-* Description:      SUMP 注册的poller函数，用于输出各条路径的 IO 信息；以及用于负载均衡算法中的定期重置模块
-* Parameter:        无
-* Return:           0表示成功，-1表示失败        
-**********************************************************/
-int ump_io_count_reset_fn()
-{
-    static uint64_t pre = 0;
-    uint64_t now = spdk_get_ticks();
-    // printf("poller time：%lf\n", ((double)(now - pre) / spdk_get_ticks_hz()));
-    pre = now;
-    for (int i = 0; i < 4; i++)
-    {
-        printf("path %d %ld KB\n", i, count[i]/1024);
-    }
-
-    // 定时重置路径状态，防止某些路径一直不被使用
-    struct ump_bdev_iopath *iopath;
-    struct ump_bdev_channel *ch;
-    TAILQ_FOREACH(ch, &g_ump_bdev_channels, tailq)
-    {
-        TAILQ_FOREACH(iopath, &ch->iopath_list, tailq)
-        {
-            ump_io_queue_init(&iopath->io_read_queue);
-            ump_io_queue_init(&iopath->io_write_queue);
-        }
-    }
-}
-
-/********************************************************
 * Function name:    ump_bdev_channel_destroy_cb
 * Description:      释放 I/O channel 时的回调函数，在设备注册（spdk_io_device_register）时指定
 * Parameter:
@@ -613,42 +588,6 @@ void ump_bdev_channel_destroy_cb(void *io_device, void *ctx_buf)
 /*************************************************************************/
 /******************************io channel end*****************************/
 /*************************************************************************/
-
-int ump_bdev_destruct(void *ctx)
-{
-    sump_printf("ump_bdev_destruct\n");
-    return 0;
-}
-
-/* 判断是否支持某种I/O类型 */
-bool ump_bdev_io_type_supported(void *ctx, enum spdk_bdev_io_type io_type)
-{
-    struct ump_bdev *mbdev = ctx;
-    struct spdk_list_bdev *list_bdev = TAILQ_FIRST(&mbdev->spdk_bdev_list);
-    struct spdk_bdev *bdev = list_bdev->bdev;
-
-    return bdev->fn_table->io_type_supported(bdev->ctxt, io_type);
-}
-
-int ump_bdev_dump_info_json(void *ctx, struct spdk_json_write_ctx *w)
-{
-    struct ump_bdev *mbdev = ctx;
-    struct spdk_list_bdev *list_bdev = TAILQ_FIRST(&mbdev->spdk_bdev_list);
-    struct spdk_bdev *bdev = list_bdev->bdev;
-
-    return bdev->fn_table->dump_info_json(bdev->ctxt, w);
-}
-
-void ump_bdev_write_config_json(struct spdk_bdev *bdev, struct spdk_json_write_ctx *w)
-{
-    sump_printf("ump_bdev_write_config_json\n");
-}
-
-uint64_t ump_bdev_get_spin_time(struct spdk_io_channel *ch)
-{
-    sump_printf("ump_bdev_get_spin_time\n");
-    return 0;
-}
 
 
 /*************************************************************************/
@@ -708,5 +647,38 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 }
 
 /*************************************************************************/
-/******************************failback end*****************************/
+/****************************** failback end *****************************/
 /*************************************************************************/
+
+
+
+/********************************************************
+* Function name:    ump_io_count_reset_fn
+* Description:      SUMP 注册的poller函数，用于输出各条路径的 IO 信息；以及用于负载均衡算法中的定期重置模块
+* Parameter:        无
+* Return:           0表示成功，-1表示失败        
+**********************************************************/
+int ump_io_count_reset_fn()
+{
+    static uint64_t pre = 0;
+    uint64_t now = spdk_get_ticks();
+    // printf("poller time：%lf\n", ((double)(now - pre) / spdk_get_ticks_hz()));
+    pre = now;
+    for (int i = 0; i < 4; i++)
+    {
+        printf("path %d %ld KB\n", i, count[i]/1024);
+    }
+
+    // 定时重置路径状态，防止某些路径一直不被使用
+    struct ump_bdev_iopath *iopath;
+    struct ump_bdev_channel *ch;
+    TAILQ_FOREACH(ch, &g_ump_bdev_channels, tailq)
+    {
+        TAILQ_FOREACH(iopath, &ch->iopath_list, tailq)
+        {
+            ump_io_queue_init(&iopath->io_read_queue);
+            ump_io_queue_init(&iopath->io_write_queue);
+        }
+    }
+}
+
