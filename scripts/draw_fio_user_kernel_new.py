@@ -12,7 +12,7 @@ with open(kernel_path, "r") as kernel_file:
         data = line.strip().split(",")
         value = (float(data[0]) + float(data[1])) / 2
         values.append(value)
-    plt.plot(list(range(61)), values, label="kernel-path", color="orange")
+    plt.plot(list(range(61)), values, label="kernel", color="orange")
 
 with open(user_path, "r") as user_file:
     values = []
@@ -21,7 +21,7 @@ with open(user_path, "r") as user_file:
         data = line.strip().split(",")
         value = (float(data[0]) + float(data[1])) / 2
         values.append(value)
-    plt.plot(list(range(61)), values, label="user-path", color="red")
+    plt.plot(list(range(61)), values, label="user", color="red")
 
 plt.xlabel('Time (s)')
 plt.ylabel('Bandwidth (MBps)')
