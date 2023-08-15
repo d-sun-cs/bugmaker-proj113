@@ -24,7 +24,7 @@
 
 <img src="assets/blank.png" width="15%" /><img src="assets/fig1-传统内核多路径.png" width="70%" />
 
-<img src="assets/blank.png" width="35%" />图1 传统内核多路径的方案
+图1 传统内核多路径的方案
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为了提升计算结点虚拟机的 IO 性能，虚拟机 IO 通常会经过**用户态组件 SPDK** 处理，也就是使用 **Vhost-user 协议**，绕过主机内核。一方面，这种方式**缩短了虚拟机 IO 路径**，减少了 **CPU 陷入陷出**；另一方面，IO 不经过 Linux 内核，也就无法使用 Linux 内核提供的 **IO 多路径**方案。
 
