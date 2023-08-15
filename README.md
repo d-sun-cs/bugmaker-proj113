@@ -6,7 +6,7 @@
 
 ## [决赛文档网页版在线链接](https://bugmaker-proj113.gitee.io)
 
-## [决赛幻灯片在线链接](https://bugmaker-proj113.gitee.io/slides)
+## [决赛幻灯片网页版在线链接](https://bugmaker-proj113.gitee.io/slides)
 
 ## 参赛队简介
 
