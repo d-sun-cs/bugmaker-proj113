@@ -32,7 +32,7 @@
 
 <img src="assets/blank.png" width="15%" height="0"/><img src="assets/fig2-mp1.png" width="70%" />
 
-<img src="assets/blank.png" width="45%" height="0"/>图2 SPDK 原生无多路径的方案
+<img src="assets/blank.png" width="40%" height="0"/>图2 SPDK 原生无多路径的方案
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在这样的场景下，用户态 SPDK 驱动**无法使用 Linux 内核的多路径方案**来管理多条 IO 路径，并且原生的 SPDK 应用规定计算结点与存储结点的同一块磁盘**只能连接一条路径**，这容易出现单条路径故障导致 IO 彻底断开等问题，不能保证**高可用性**，也容易出现单条路径带宽受限的情况等问题，不能保证**高效性**。基于此，本项目计划开发一个 **SPDK 用户态多路径软件**，模仿 Linux 内核的多路径方案，在这种虚拟化云计算场景下管理多条 IO 路径，从而既能利用 **SPDK 用户态驱动**提高 IO 效率，又能通过**多路径软件**管理提高 IO 路径**可用性**和**可靠性**。
 
@@ -40,19 +40,19 @@
 
 <img src="assets/blank.png" width="15%" height="0"/><img src="assets/fig3-mp2.png" width="70%" />
 
-<img src="assets/blank.png" width="45%" height="0"/>图3 注入本项目多路径模块的方案
+<img src="assets/blank.png" width="40%" height="0"/>图3 注入本项目多路径模块的方案
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们在初赛阶段实现了路径聚合和部分故障处理的功能，可以将连接同一物理磁盘的多条冗余路径聚合成为一条路径。经过测试，我们发现 SUMP 能将 4 条冗余**路径聚合**成 1 条可靠的路径，在带宽受限（10MBps）的场景下，多路径的性能可以达到**单路径性能的 4 倍**，如下图所示：
 
 <img src="assets/blank.png" width="25%" height="0"/><img src="assets/fig4-单多路径10MBps限速对比.png" width="50%" />
 
-<img src="assets/blank.png" width="45%" height="0"/>图4 单路径与多路径速度对比
+<img src="assets/blank.png" width="40%" height="0"/>图4 单路径与多路径速度对比
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们在**决赛阶段**重点实现了**故障处理**的功能，在单条链路出现故障时，多路径模块能进行**故障切换**，继续通过其他路径提供可靠的 IO，当故障链路径重连时，多路径模块还能进行**故障恢复**，而单路径并不具备这样的功能，在出现故障时只能**被迫中断 IO**：
 
 <img src="assets/blank.png" width="25%" height="0"/><img src="assets/fig5-单多路径故障处理对比10Mbps限速.png" width="50%" />
 
-<img src="assets/blank.png" width="45%" height="0"/>图5 单路径与多路径故障处理对比
+<img src="assets/blank.png" width="40%" height="0"/>图5 单路径与多路径故障处理对比
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在**决赛阶段**，我们还重点实现了**负载均衡**的功能，包括**四种静态负载均衡算法**和**三种动态负载均衡算法**：
 
@@ -70,13 +70,13 @@
 
 <img src="assets/blank.png" width="25%" height="0"/><img src="assets/fig6-多路径负载均衡1-1-100-100MBps限速.png" width="50%" />
 
-<img src="assets/blank.png" width="45%" height="0"/>图6 多路径静态与动态负载均衡算法对比
+<img src="assets/blank.png" width="40%" height="0"/>图6 多路径静态与动态负载均衡算法对比
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;上述场景均以 NVMe-oF 存储网络协议为例，而我们的用户态多路径模块还可以对接 **iSCSI 存储网络协议**，这也是**传统内核多路径软件**的重要应用场景。在**决赛阶段**，我们使用同样的 **NVMe 磁盘**、同样的 **iSCSI 存储网络协议**、同样的队列深度**负载均衡算法**、同样带宽受限的 **4 条路径不均衡路径**和同样的 IO 规模，对比测试了用户态与内核态多路径的性能，我们的用户态多路径相较于内核态，可以有 30% 左右的性能提升：
 
 <img src="assets/blank.png" width="25%" height="0"/><img src="assets/fig7-用户态内核态对比1-1-100-100MBps限速.png" width="50%" />
 
-<img src="assets/blank.png" width="45%" height="0"/>图7 用户态与内核态多路径负载均衡速度对比
+<img src="assets/blank.png" width="40%" height="0"/>图7 用户态与内核态多路径负载均衡速度对比
 
 本项目的**特点、先进性和创新性**在于：
 
