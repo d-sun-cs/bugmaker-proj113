@@ -1937,11 +1937,13 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 ### 5.1 项目难点
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SPDK 多路径软件实施的主要难点在于，对于 SPDK 构架以及相关思想的理解，重点在于理清 SPDK 下发 IO、处理 IO、响应 IO、返回 IO 的一系列流程，还需要学习好其中涉及到的 `bdev`、`io_channel`、`io_device` 等等数据结构，要对其进行灵活的使用，也要处理好在 IO 传递过程中的各种上下文，保证必要 IO 数据信息的正确流动，从而能更好地处理 IO，将多路径软件更灵活更方便地嵌入到 SPDK 框架中。
+- 
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SPDK 多路径软件实施的主要难点在于，对于 SPDK 构架以及相关思想的理解，重点在于，要对其进行灵活的使用，也要处理好在 IO 传递过程中的各种上下文，保证必要 IO 数据信息的正确流动，从而能更好地处理 IO，将多路径软件更灵活更方便地嵌入到 SPDK 框架中。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;同时，为更好地发挥多路径软件的优势，我们需要深入理解 SPDK 对于 IO 的封装，寻找到了其中可以优化利用的部分，同时进一步理解内核多路径软件的技术重点，将其合理地迁移到云计算虚拟化的场景下，让用户态多路径软件更加具有可用性。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;从代码角度看，SPDK 源代码行数超过300万。而我们的工作不只是调用 SPDK 的接口来开发存储相关的软件，而是为 SPDK 新增其原本没有的功能，需要深刻理解 SPDK 代码中的具体细节，甚至直面 SPDK 本身存在的漏洞，代码调试周期长，开发难度巨大。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;而代码调试周期长，开发难度巨大。
 
 ### 5.2 特点、先进性和创新性
 
