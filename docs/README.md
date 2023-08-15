@@ -180,16 +180,6 @@ h3 {
 |-|-|-|
 |【基本特征 - 初赛工作】支持屏蔽冗余路径。<br/>主机与存储通过多条链路相连，对于同一块磁盘，<br/>不同的链路均会呈现出一个磁盘设备，出现冗余，<br/>因此多路径软件需要支持冗余屏蔽功能，对用户呈现一个可用的磁盘设备。|基本完成|1. 劫持 `spdk_bdev_register` 函数，拦截上报的 `bdev` <br/>2. 基于 `TAILQ` 建立二级 `bdev` 队列，聚合 `uuid` 相同的 `bdev`<br>3. 基于 `TAILQ` 建立 `io_channel` 队列，组织起冗余 IO 路径<br>4. 向上级呈现统一的多路径 `bdev`，遵循其接口标准|
 |【基本特征 - 初赛工作】支持路径选择。<br/>自动选择一条可用路径下发 IO。| 基本完成|1. 拦截上层下发的 `bdev_io`，提取多路径 `bdev` 的上下文<br/>2. 在检测到 IO 任务时遍历 `TAILQ` 块设备队列，将块设备对应的 IO 路径加入到 `TAILQ` 路径队列中<br/>3. 在 IO 任务请求提交时，从 `TAILQ` 路径队列中选择一条 `io_channel` 下发|
-|【基本特征 - 初赛工作和决赛工作】支持故障切换和恢复。<br/>当多路径软件检测到路径故障时，自动将 IO 切换到可用路径；<br/>当多路径软件检测到路径恢复后，自动将路径添加到可用路径列表。|基本完成|1. 通过 SPDK 的接口检测 IO 任务是否成功，若失败则放弃这条 `io_channel`，并重新选择路径下发 IO<br/> 2. 定期对被放弃的 `io_channel` 进行用例测试，若能成功完成 IO 任务，则重新启用这条路径|
-|【基本特征 - 决赛工作】支持负载均衡。<br/>主机与存储之间通过多条 IO 路径相连，IO 可同时通过多条路径一起下发。|基本完成|1. 接收到一批 IO 请求时，循环遍历所有可用 `io_channel`，轮流选择下发 IO<br/>2. 以不同的切换速度遍历各 IO 路径，尝试寻找到最佳切换频率|
-|【进阶特性 - 决赛工作】负载均衡场景下。<br/>支持不同的负载均衡算法，如 round_robin 等。|基本完成|1. 实现了4种静态负载算法（轮询、随机、加权、哈希）<br/>2. 实现了3种动态负载均衡算法（service_time、queue_length、average_rate）|
-|【进阶特性 - 决赛工作】支持最优路径选择。<br/>自动选择一条最优路径下发 IO。|大致完成|每次选择负载均衡效果最佳的路径|
-
-
-|目标|完成情况|主要工作
-|-|-|-|
-|【基本特征 - 初赛工作】支持屏蔽冗余路径。<br/>主机与存储通过多条链路相连，对于同一块磁盘，<br/>不同的链路均会呈现出一个磁盘设备，出现冗余，<br/>因此多路径软件需要支持冗余屏蔽功能，对用户呈现一个可用的磁盘设备。|基本完成|1. 劫持 `spdk_bdev_register` 函数，拦截上报的 `bdev` <br/>2. 基于 `TAILQ` 建立二级 `bdev` 队列，聚合 `uuid` 相同的 `bdev`<br>3. 基于 `TAILQ` 建立 `io_channel` 队列，组织起冗余 IO 路径<br>4. 向上级呈现统一的多路径 `bdev`，遵循其接口标准|
-|【基本特征 - 初赛工作】支持路径选择。<br/>自动选择一条可用路径下发 IO。| 基本完成|1. 拦截上层下发的 `bdev_io`，提取多路径 `bdev` 的上下文<br/>2. 在检测到 IO 任务时遍历 `TAILQ` 块设备队列，将块设备对应的 IO 路径加入到 `TAILQ` 路径队列中<br/>3. 在 IO 任务请求提交时，从 `TAILQ` 路径队列中选择一条 `io_channel` 下发|
 |【基本特征 - 初赛工作和<font color="red">决赛工作</font>】支持故障切换和恢复。<br/>当多路径软件检测到路径故障时，自动将 IO 切换到可用路径；<br/>当多路径软件检测到路径恢复后，自动将路径添加到可用路径列表。|基本完成|1. 通过 SPDK 的接口检测 IO 任务是否成功，若失败则放弃这条 `io_channel`，并重新选择路径下发 IO<br/> 2. 定期对被放弃的 `io_channel` 进行用例测试，若能成功完成 IO 任务，则重新启用这条路径|
 |【基本特征 - <font color="red">决赛工作</font>】支持负载均衡。<br/>主机与存储之间通过多条 IO 路径相连，IO 可同时通过多条路径一起下发。|基本完成|1. 接收到一批 IO 请求时，循环遍历所有可用 `io_channel`，轮流选择下发 IO<br/>2. 以不同的切换速度遍历各 IO 路径，尝试寻找到最佳切换频率|
 |【进阶特性 - <font color="red">决赛工作</font>】负载均衡场景下。<br/>支持不同的负载均衡算法，如 round_robin 等。|基本完成|1. 实现了4种静态负载算法（轮询、随机、加权、哈希）<br/>2. 实现了3种动态负载均衡算法（service_time、queue_length、average_rate）|
@@ -1445,7 +1435,13 @@ sudo module/sump/scripts/port_limit.sh 1 1 100 100
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以查看创建好的 NVMe-oF 子系统：
 
-<img src="assets/聚合1.png" width="50%" />
+<div style="text-align: center">
+
+<img src="assets/fig21-聚合1.png" width="50%" />
+
+</div>
+
+<div style="text-align: center">图21 聚合效果1</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;这里配置了 4 个监听端口，也就是说，主机端可以与存储存储端建立**4 条 IO 路径**远程连接
 
@@ -1453,19 +1449,37 @@ sudo module/sump/scripts/port_limit.sh 1 1 100 100
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如果直接启动原生 SPDK Vhost Target，并尝试连接通过多条链路与存储端同一设备连接，结果如下：
 
-<img src="assets/聚合2.png" width="50%" />
+<div style="text-align: center">
+
+<img src="assets/fig22-聚合2.png" width="50%" />
+
+</div>
+
+<div style="text-align: center">图22 聚合效果2</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，当检测到 uuid 相同时，即检测到同一设备的多条存储链路时，SPDK Vhost Target 的原生机制会报错，不允许多路径的建立。这说明原生的 SPDK 是**不支持通用多路径**功能的。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;而通过劫持动态链接库，注入我们多路径模块后启动 SPDK Vhost Target，再连接这 4 条 IO 路径，并查询现存块设备，结果如下：
 
-<img src="assets/聚合3.png" width="50%" />
+<div style="text-align: center">
+
+<img src="assets/fig23-聚合3.png" width="50%" />
+
+</div>
+
+<div style="text-align: center">图23 聚合效果3</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，这次 4 条链接均连接成功，且查询结果只显示**聚合成功的一个块设备**，即本项目模块开发的多路径块设备
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;其中，`ump-bdev-5d34762c-0695-46e0-b19f-477b3b001e23`是设备名，其后缀为存储端设备的 uuid 。因为连接的是同一块 NVMe 硬盘，所以 uuid 都是相同的，我们会把具有相同 uuid 的 块设备聚合成一块。如果再通过 4 条路径连接一块**不同的存储端设备**，例如使用 SPDK 提供的 Linux AIO 封装一块 SCSI 硬盘，结果如下：
 
-<img src="assets/聚合4.png" width="50%" />
+<div style="text-align: center">
+
+<img src="assets/fig24-聚合4.png" width="50%" />
+
+</div>
+
+<div style="text-align: center">图24 聚合效果4</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，另一个存储端设备的 4 条路径被聚合成为一个新的多路径块设备，其 uuid 与之前的多路径块设备有所不同。
 
@@ -1478,7 +1492,13 @@ sudo module/sump/scripts/port_limit.sh 1 1 100 100
 sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtime=60 -time_based=1 -filename=/dev/nbd0 -name="fio test" -iodepth=64 -write_bw_log=rw -write_lat_log=rw -write_iops_log=rw
 ```
 
-<img src="assets/单多路径10MBps限速对比.png" width="50%" />
+<div style="text-align: center">
+
+<img src="assets/fig25-单多路径10MBps限速对比.png" width="50%" />
+
+</div>
+
+<div style="text-align: center">图25 单多路径对比</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看出，在每条路径带宽受限的场景下，多路径的速度约为单路径速度的 4 倍，因为多路径软件聚合了 4 条路径。
 
@@ -1486,37 +1506,71 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;继续以[路径聚合展示](#_41-路径聚合展示)部分搭建的场景举例，如果直接使用原生的 SPDK Vhost Target，将连接的一条 IO 路径挂载到 NBD 硬盘上，再使用 fio 工具 ，对这块 NBD 硬盘进行 IO 操作：
 
-<img src="assets/故障1.png" width="50%" />
+<div style="text-align: center">
+
+<img src="assets/fig26-故障1.png" width="50%" />
+
+</div>
+
+<div style="text-align: center">图26 故障处理展示1</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;与此同时，在 fio 进行的期间，按照[环境搭建 - 启动 NVMe over TCP 存储端](#_401-启动-nvme-over-tcp-存储端)部分的命令移除远程存储端这条路径的监听端口，即模拟这条路径故障的情形：
 
-<img src="assets/故障2.png" width="50%" />
+<div style="text-align: center">
+
+<img src="assets/fig27-故障2.png" width="50%" />
+
+</div>
+
+<div style="text-align: center">图27 故障处理展示2</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;此时 SPDK Vhost Target 会循环报错，之前运行的 fio 也被迫停止。可以看出，原生的 SPDK Vhost Target 只允许连接一条链路，无法处理单条链路故障。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;但如果使用注入了本项目多路径模块后的 SPDK Vhost Target，将聚合好的多路径块设备挂载到同样的 NBD 硬盘上，再使用同样的 fio 命令，对这块 NBD 硬盘进行 IO 操作：
 
-<img src="assets/故障3.png" width="50%" />
+<div style="text-align: center">
+
+<img src="assets/fig28-故障3.png" width="50%" />
+
+</div>
+
+<div style="text-align: center">图28 故障处理展示3</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;同样，在 fio 进行的期间，移除远程存储端处一条路径的监听端口：
 
-<img src="assets/故障4.png" width="50%" />
+<div style="text-align: center">
+
+<img src="assets/fig29-故障4.png" width="50%" />
+
+</div>
+
+<div style="text-align: center">图29 故障处理展示4</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，此时我们的多路径软件依然能正常运行， fio 命令也可以继续，只不过缺少了一条 IO 路径，IO 速度有所降低。这说明我们成功实现了**故障切换功能**。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;一段时间后，将先前移除的端口重新添加回来：
 
-<img src="assets/故障5.png" width="50%" />
+<div style="text-align: center">
+
+<img src="assets/fig30-故障5.png" width="50%" />
+
+</div>
+
+<div style="text-align: center">图30 故障处理展示5</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，IO 速度又回升为原来的速度，这说明我们成功实现了**故障恢复功能**。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们计算了多路径模块中各条路径的速度和总平均速度，如下图所示：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们还计算了多路径模块中各条路径的速度和总平均速度，如下图所示：
 
 <div style="text-align: center">
 
-<img src="assets/多路径故障处理10MBps限速.png" width="50%" />
+<img src="assets/fig31-多路径故障处理10MBps限速.png" width="50%" />
 
 </div>
+
+<div style="text-align: center">图31 多路径故障处理10MBps限速</div>
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以看到，当 path1 端口断开后，其 IO 速度降为 0 ，但其他路径可以正常下发 IO，只是总体速度有所下降；当 path1 端口重连后，其 IO 速度又回升为原来的速度，总体速度也恢复至原来的速度。
 
