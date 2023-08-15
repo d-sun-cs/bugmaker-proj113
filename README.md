@@ -46,13 +46,13 @@
 
 <img src="assets/blank.png" width="20%" height="0"/><img src="assets/fig4-单多路径10MBps限速对比.png" width="60%" />
 
-图4 单路径与多路径速度对比
+<img src="assets/blank.png" width="45%" height="0"/>图4 单路径与多路径速度对比
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们在**决赛阶段**重点实现了**故障处理**的功能，在单条链路出现故障时，多路径模块能进行**故障切换**，继续通过其他路径提供可靠的 IO，当故障链路径重连时，多路径模块还能进行**故障恢复**，而单路径并不具备这样的功能，在出现故障时只能**被迫中断 IO**：
 
 <img src="assets/blank.png" width="20%" height="0"/><img src="assets/fig5-单多路径故障处理对比10Mbps限速.png" width="60%" />
 
-图5 单路径与多路径故障处理对比
+<img src="assets/blank.png" width="45%" height="0"/>图5 单路径与多路径故障处理对比
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在**决赛阶段**，我们还重点实现了**负载均衡**的功能，包括**四种静态负载均衡算法**和**三种动态负载均衡算法**：
 
@@ -70,13 +70,13 @@
 
 <img src="assets/blank.png" width="20%" height="0"/><img src="assets/fig6-多路径负载均衡1-1-100-100MBps限速.png" width="60%" />
 
-图6 多路径静态与动态负载均衡算法对比
+<img src="assets/blank.png" width="45%" height="0"/>图6 多路径静态与动态负载均衡算法对比
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;上述场景均以 NVMe-oF 存储网络协议为例，而我们的用户态多路径模块还可以对接 **iSCSI 存储网络协议**，这也是**传统内核多路径软件**的重要应用场景。在**决赛阶段**，我们使用同样的 **NVMe 磁盘**、同样的 **iSCSI 存储网络协议**、同样的队列深度**负载均衡算法**、同样带宽受限的 **4 条路径不均衡路径**和同样的 IO 规模，对比测试了用户态与内核态多路径的性能，我们的用户态多路径相较于内核态，可以有 30% 左右的性能提升：
 
 <img src="assets/blank.png" width="20%" height="0"/><img src="assets/fig7-用户态内核态对比1-1-100-100MBps限速.png" width="60%" />
 
-图7 用户态与内核态多路径负载均衡速度对比
+<img src="assets/blank.png" width="45%" height="0"/>图7 用户态与内核态多路径负载均衡速度对比
 
 本项目的**特点、先进性和创新性**在于：
 
