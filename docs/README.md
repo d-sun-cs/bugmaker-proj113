@@ -56,7 +56,7 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;2017 年，Intel 公司开发了**用户态存储驱动**套件（Storage Performance Development Kit，SPDK） [<sup>8</sup>](#refer-anchor-8) ，通过在**用户态**下的**无锁**和**轮询**机制，实现高性能 IO 。SPDK 能够让虚拟机的 IO 请求不再经由主机发出，而是通过用户态软件 SPDK Vhost Target 来处理虚拟机的 IO ，直接从虚拟机出发将 IO 交付给驱动层。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图2所示，在存储结点，可以使用 SPDK NVMe-oF Target 提供远程的 IO 功能，在计算结点，可以使用 QEMU + SPDK Vhost Target 为虚拟机处理 IO，其中 SPDK Vhost Target 既作为半虚拟化 QEMU 进行磁盘 IO 的后端，又负责连接远程存储结点的 SPDK NVMe-oF Target，从而**绕开主机内核**，大为缩短 IO 路径。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图2所示，在存储结点，可以使用 SPDK NVMe-oF Target 提供远程的 IO 功能，在计算结点，可以使用 QEMU 以及 SPDK Vhost Target 为虚拟机处理 IO，其中 SPDK Vhost Target 既作为半虚拟化 QEMU 进行磁盘 IO 的后端，又负责连接远程存储结点的 SPDK NVMe-oF Target，从而**绕开主机内核**，大为缩短 IO 路径。
 
 <div style="text-align: center">
 
@@ -66,7 +66,7 @@ h3 {
 
 <div style="text-align: center">图2 无多路径功能的 SPDK 原生 Vhost Target</div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;然而，**现阶段工业界还非常缺乏用户态下的 IO 多路径软件**。这就意味着，相比于内核态驱动，用户态驱动的 SPDK 虽然可以使用 `vhost-user` 协议缩短虚拟机的 IO 路径、提高闪存读写效率，但其不再经过主机内核，没有**内核通用多路径功能**的支持。这会导致系统容易出现 IO 路径选择不当、IO 分配不均和单条路径故障导致 IO 彻底断开等问题。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;然而，**现阶段工业界还非常缺乏用户态下的 IO 多路径软件**。这就意味着，相比于内核态驱动，用户态驱动的 SPDK 虽然可以使用 vhost-user 协议缩短虚拟机的 IO 路径、提高闪存读写效率，但其不再经过主机内核，没有**内核通用多路径功能**的支持。这会导致系统容易出现 IO 路径选择不当、IO 分配不均和单条路径故障导致 IO 彻底断开等问题。
 
 <div style="text-align: center">
 
@@ -74,9 +74,9 @@ h3 {
 
 </div>
 
-<div style="text-align: center">图3 引入 <code>sump</code> 后的 SPDK 多路径</div>
+<div style="text-align: center">图3 引入 SUMP 后的 SPDK 多路径</div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;基于以上背景，本项目开发了一套 SPDK 用户态 IO 多路径软件 `sump` (SPDK-USERSPACE-MULTI-PATH) ，在虚拟化场景下为 SAN 提供高效、可靠、稳定的使用体验。如图3所示，`sump` 借鉴了 Linux 内核的多路径方案，在虚拟化云计算场景下管理多条 IO 路径，从而既能利用 SPDK 用户态驱动提高 IO 效率，又能通过多路径软件管理提高 IO 路径的可用性和可靠性。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;基于以上背景，本项目开发了一套 SPDK 用户态 IO 多路径软件 SUMP (SPDK-USERSPACE-MULTI-PATH) ，在虚拟化场景下为 SAN 提供高效、可靠、稳定的使用体验。如图3所示，SUMP 借鉴了 Linux 内核的多路径方案，在虚拟化云计算场景下管理多条 IO 路径，从而既能利用 SPDK 用户态驱动提高 IO 效率，又能通过多路径软件管理提高 IO 路径的可用性和可靠性。
 
 ### 1.2 研究现状调研
 
@@ -174,7 +174,7 @@ h3 {
 
 ### 1.3 项目的主要工作
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`sump` 是竞赛驱动型项目，我们的所有主要工作都完全围绕赛题要求进行，具体如表1所示。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SUMP 是竞赛驱动型项目，我们的所有主要工作都完全围绕赛题要求进行，具体如表1所示。
 
 |目标|完成情况|主要工作
 |-|-|-|
@@ -204,7 +204,7 @@ h3 {
     - 负载均衡：智能地分配和管理数据流量。系统能根据网络负载情况，将 IO 均匀地分配到不同的路径和节点上，以**避免某条链路过载**，从而提高整体的网络性能和资源利用率。
 - 代码通用性好
     - 远端存储常用的两种协议 `iscsi` 、`nvmf` 都应当能支持。因此所开发的多路径软件**不应该同具体协议耦合在一起**。
-    - 开发**独立组件**，最终形成一个独立运行的进程。因此需要对原有 SPDK 框架进行**零侵入式**修改。为了实现这一点，可以使用**劫持动态链接库**的方式将本项目所开发出的独立组件嵌入到 `vhost` 进程中，拦截原有 IO ，重新下发新的 IO 。
+    - 开发**独立组件**，最终形成一个独立运行的进程。因此需要对原有 SPDK 框架进行**零侵入式**修改。为了实现这一点，可以使用**劫持动态链接库**的方式将本项目所开发出的独立组件嵌入到 vhost 进程中，拦截原有 IO ，重新下发新的 IO 。
 
 ### 2.2 总体设计架构
 
@@ -214,11 +214,11 @@ h3 {
 
   - 存储协议应用
 
-    SPDK有专门为储存协议设计的应用，其中nvmf_tgt可以实现NVMe over Fabrics的target功能，iscsi_tgt可以实现iSCSI的target功能，二者均可以将本地的存储设备（如NVMe SSD）通过网络协议（如RDMA或TCP）提供给远程的主机（host）使用，并支持多种存储后端。其中，iscsi_tgt可以将SPDK的bdev层提供的任何块设备作为iSCSI的LUN导出，nvmf_tgt可以将SPDK的bdev层提供的任何块设备作为NVMe-oF的namespace导出，如本地的NVMe SSD、逻辑卷、加密设备等包括本地的NVMe SSD、逻辑卷、加密设备等。
+    SPDK 有专门为储存协议设计的应用，其中 nvmf_tgt 可以实现 NVMe over Fabrics 的 target 功能，iscsi_tgt 可以实现 iSCSI 的 target 功能，二者均可以将本地的存储设备（如 NVMe SSD）通过网络协议（如 RDMA 或 TCP ）提供给远程的主机（host）使用，并支持多种存储后端。其中，iscsi_tgt 可以将 SPDK 的 bdev 层提供的任何块设备作为 iSCSI 的 LUN 导出，nvmf_tgt 可以将 SPDK 的 bdev 层提供的任何块设备作为 NVMe-oF 的 namespace 导出，如本地的 NVMe SSD、逻辑卷、加密设备等包括本地的 NVMe SSD、逻辑卷、加密设备等。
 
-  - Vhost应用
+  - Vhost 应用
 
-    SPDK中的vhost应用是一个基于用户态的存储服务，它可以将本地的存储设备（如NVMe SSD）通过vhost-user协议提供给的虚拟机或其他进程使用，支持多种存储后端，可以将SPDK的bdev层提供的任何块设备作为vhost的namespace或LUN导出，同时利用SPDK的轮询模式和零拷贝技术，避免内核态和中断的开销，提高存储性能和效率。
+    SPDK 中的 vhost 应用是一个基于用户态的存储服务，它可以将本地的存储设备（如 NVMe SSD）通过 vhost-user 协议提供给的虚拟机或其他进程使用，支持多种存储后端，可以将 SPDK 的 bdev 层提供的任何块设备作为 vhost 的 namespace 或 LUN 导出，同时利用SPDK的轮询模式和零拷贝技术，避免内核态和中断的开销，提高存储性能和效率。
 
 <div style="text-align: center">
 
@@ -236,7 +236,7 @@ h3 {
 
   - 路径注册
 
-    bdev 层管理着各类型存储设备，不同类型的存储设备在注册时，均需访问到 bdev 层进行注册，例如在进行设备多路径连接时，bdev 层会根据存储设备的来源（如 ip 地址和端口）将设备的路径抽象为一个块设备，并据此实现各种设备配置及 IO 操作。
+    bdev 层管理着各类型存储设备，不同类型的存储设备在注册时，均需访问到 bdev 层进行注册，例如在进行设备多路径连接时，bdev 层会根据存储设备的来源（如 IP 地址和端口）将设备的路径抽象为一个块设备，并据此实现各种设备配置及 IO 操作。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;因此，为了实现多路径软件，我们需要基于 bdev 层，对设备的多条路径进行组织与管理。如图5所示，本项目以劫持 SPDK 动态链接库的函数（如设备注册）为基础，在数据面上实现**冗余路径聚合**，保证数据流通，进而可以在控制面上根据 IO 返回情况，动态调整数据面路径，实现**故障处理**与**负载均衡**。
 
@@ -377,7 +377,7 @@ h3 {
 
 <div style="text-align: center">图9 IO 调用栈</div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由IO栈可知，vhost进程通过vdev_worker()函数以轮循方式处理虚拟机下发的IO请求，并将请求传递给**bdev层**处理，bdev层会调用具体设备的注册函数提交请求，进而与后端通信，实现对存储端块设备的读写操作。进一步分析可知，上图中的fn_table是一个spdk_bdev_fn_table结构体，提供了一组允许与后端通信的API。因此，为了控制IO流程，实现我们多路径软件的各项功能，需要将fn_table进行重定义，并按照我们的需求重新实现相应的API。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由IO栈可知，vhost进程通过vdev_worker()函数以轮循方式处理虚拟机下发的IO请求，并将请求传递给**bdev层**处理，bdev层会调用具体设备的注册函数提交请求，进而与后端通信，实现对存储端块设备的读写操作。进一步分析可知，上图中的fn_table [<sup>3.4.1</sup>](#_341-函数表) 是一个spdk_bdev_fn_table结构体，提供了一组允许与后端通信的API。因此，为了控制IO流程，实现我们多路径软件的各项功能，需要将fn_table进行重定义，并按照我们的需求重新实现相应的API。
 
 <div id="anchor-321"></div>
 

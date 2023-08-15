@@ -27,8 +27,7 @@ void ump_bdev_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, void 
     if (success)
     {
 
-        update_iopath(iopath, bdev_io);                                            // 负载均衡算法：更新模块
-
+        update_iopath(iopath, bdev_io);                            // 负载均衡算法：更新模块
         // 调用上层回调函数
         completion_ctx->real_completion_cb(bdev_io, success, completion_ctx->real_caller_ctx);
         free(completion_ctx);
@@ -57,7 +56,7 @@ void ump_bdev_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, void 
 
 /********************************************************
 * Function name:    ump_bdev_find_iopath
-* Description:      从ump_channel中寻找一条I/O路径（支持负载均衡）
+* Description:      根据指定的负载均衡算法从ump_channel中寻找一条I/O路径
 * Parameter:
 *   @ump_channel    ump_bedv_channel结构体指针，保存了I/O路径队列
 * Return:           若找到路径，则返回ump_bdev_iopath结构体指针，否则返回空指针        
@@ -94,9 +93,16 @@ struct ump_bdev_iopath *ump_bdev_find_iopath(struct ump_bdev_channel *ump_channe
     return iopath;
 }
 
+根据读写类型，选择平均IO时延最小的路径并返回
+/********************************************************
+* Function name:    ump_bdev_find_iopath
+* Description:      根据指定的负载均衡算法从ump_channel中寻找一条I/O路径
+* Parameter:
+*   @ump_channel    ump_bedv_channel结构体指针，保存了I/O路径队列
+* Return:           若找到路径，则返回ump_bdev_iopath结构体指针，否则返回空指针        
+**********************************************************/
 struct ump_bdev_iopath *ump_find_iopath_round_robin(struct ump_bdev_channel *ump_channel)
 {
-    // sd
     static int turn = 0;
     struct ump_bdev_iopath *iopath;
 
@@ -120,7 +126,6 @@ struct ump_bdev_iopath *ump_find_iopath_round_robin(struct ump_bdev_channel *ump
         }
     }
     turn = 1;
-    // iopath = TAILQ_FIRST(&ump_channel->iopath_list);
     TAILQ_FOREACH(iopath, &ump_channel->iopath_list, tailq)
     {
         if(!iopath->available)
