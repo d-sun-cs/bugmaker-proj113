@@ -22,7 +22,7 @@
 
 在虚拟化云计算场景下，**计算结点**与**存储结点**分离，计算结点要通过**网络**将 **IO 请求**发送至存储结点，存储结点再通过**网络**将 **IO 响应**发送至计算结点。传统的基于**内核态驱动**的 IO 和**内核多路径软件**可以应用于此场景，但这样会导致较为频繁地内核陷入陷出，加长了虚拟机的 IO 路径，减慢了 IO 速度：
 
-<p align="center"><img src="assets/fig1-传统内核多路径.png" width="60%" /></p>
+<p align="center"><img src="assets/fig1-传统内核多路径.png" width="70%" /></p>
 
 图1
 
@@ -30,7 +30,7 @@
 
 将上述场景具体一点来讲，在存储结点，可以使用 **SPDK NVMe-oF Target** 提供远程的 IO 功能，在计算结点，可以使用 **QEMU 以及 SPDK Vhost Target** 为虚拟机处理 IO，其中 SPDK Vhost Target 既作为半虚拟化 QEMU 进行磁盘 IO 的后端，又负责连接远程存储结点的 SPDK NVMe-oF Target，如图2所示。
 
-<img src="assets/fig2-mp1.png" width="60%" />
+<img src="assets/fig2-mp1.png" width="70%" />
 
 图2
 
