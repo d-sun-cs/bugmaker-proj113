@@ -182,7 +182,7 @@ h3 {
 |【基本特征 - 初赛工作】支持路径选择。<br/>自动选择一条可用路径下发 IO。| 基本完成|1. 拦截上层下发的 `bdev_io`，提取多路径 `bdev` 的上下文<br/>2. 在检测到 IO 任务时遍历 `TAILQ` 块设备队列，将块设备对应的 IO 路径加入到 `TAILQ` 路径队列中<br/>3. 在 IO 任务请求提交时，从 `TAILQ` 路径队列中选择一条 `io_channel` 下发|
 |【基本特征 - 初赛工作和<font color="red">决赛工作</font>】支持故障切换和恢复。<br/>当多路径软件检测到路径故障时，自动将 IO 切换到可用路径；<br/>当多路径软件检测到路径恢复后，自动将路径添加到可用路径列表。|基本完成|1. 通过 SPDK 的接口检测 IO 任务是否成功，若失败则放弃这条 `io_channel`，并重新选择路径下发 IO<br/> 2. 定期对被放弃的 `io_channel` 进行用例测试，若能成功完成 IO 任务，则重新启用这条路径|
 |【基本特征 - <font color="red">决赛工作</font>】支持负载均衡。<br/>主机与存储之间通过多条 IO 路径相连，IO 可同时通过多条路径一起下发。|基本完成|1. 接收到一批 IO 请求时，循环遍历所有可用 `io_channel`，轮流选择下发 IO<br/>2. 以不同的切换速度遍历各 IO 路径，尝试寻找到最佳切换频率|
-|【进阶特性 - <font color="red">决赛工作</font>】负载均衡场景下。<br/>支持不同的负载均衡算法，如 round_robin 等。|基本完成|1. 实现了4种静态负载算法（轮询、随机、加权、哈希）<br/>2. 实现了3种动态负载均衡算法（service_time、queue_length、average_rate）|
+|【进阶特性 - <font color="red">决赛工作</font>】负载均衡场景下。<br/>支持不同的负载均衡算法，如 round_robin 等。|基本完成|1. 实现了4种静态负载算法（Round Robin、Random、Hash、Weight）<br/>2. 实现了3种动态负载均衡算法（Service Time、Average Rate、Queue Length）|
 |【进阶特性 - <font color="red">决赛工作</font>】支持最优路径选择。<br/>自动选择一条最优路径下发 IO。|大致完成|每次选择负载均衡效果最佳的路径|
 
 <div style="text-align: center">表1 项目的主要工作</div>
@@ -250,7 +250,7 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在**实现基础**部分，我们劫持了原生的设备注册函数 `spdk_bdev_register` [<sup>3.4</sup>](#_34-注册模块) ，并替换了 `spdk_bdev_fn_table` [<sup>3.5</sup>](#_35-io-操作模块) 。只有劫持了 SPDK 库函数，我们的主要代码才能开始运行，我们封装的回调才能被注册。
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;随后，程序跳转至我们的主要代码处开始执行。我们遵循常见的软件架构设计模式，将主要代码拆分为了**数据层面**和**控制层面**，以实现清晰的职责分离。这一设计策略有助于提升代码的可维护性、可扩展性、可组织性。在**数据层面**，我们完成路径聚合、冗余屏蔽的功能，将来自同一 LUN 的多个 bdev 合并成一个，只呈现合并后的结果，隐藏掉多余的 bdev 。在**控制层面**，我们完成故障处理、负载均衡的功能，设计了故障切换（failover）和故障恢复（failback）的处理方案，并探究了各式各样的**静态负载均衡算法**（轮询、随机、加权、哈希）、**动态负载均衡算法**（service_time、queue_length、average_rate）的性能表现。我们通过接口 `ump_bdev_io_completion_cb` [<sup>3.6.1</sup>](#_361-回调函数) 来处理块设备 IO 请求完成时的情况，当 IO 请求成功时，执行正常的完成回调处理，当 IO 请求失败时，进行故障处理，并重新提交请求。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;随后，程序跳转至我们的主要代码处开始执行。我们遵循常见的软件架构设计模式，将主要代码拆分为了**数据层面**和**控制层面**，以实现清晰的职责分离。这一设计策略有助于提升代码的可维护性、可扩展性、可组织性。在**数据层面**，我们完成路径聚合、冗余屏蔽的功能，将来自同一 LUN 的多个 bdev 合并成一个，只呈现合并后的结果，隐藏掉多余的 bdev 。在**控制层面**，我们完成故障处理、负载均衡的功能，设计了故障切换（failover）和故障恢复（failback）的处理方案，并探究了各式各样的**静态负载均衡算法**（轮询、随机、加权、哈希）、**动态负载均衡算法**（Service Time、Queue Length、Qverage Rate）的性能表现。我们通过接口 `ump_bdev_io_completion_cb` [<sup>3.6.1</sup>](#_361-回调函数) 来处理块设备 IO 请求完成时的情况，当 IO 请求成功时，执行正常的完成回调处理，当 IO 请求失败时，进行故障处理，并重新提交请求。
 
 ### 2.3 路径聚合与冗余屏蔽功能设计
 
@@ -293,7 +293,7 @@ h3 {
 
 #### 2.5.2 动态负载均衡设计
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们设计了3种动态负载均衡算法（service_time、queue_length、average_rate），从而能够根据系统当前状况动态地调整 IO 请求的分配情况。其中，service_time算法考虑的指标是IO读写时延，queue_length算法考虑的指标是未完成任务数、average_rate算法考虑的指标是速度。同时，我们考虑了以下问题：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们设计了3种动态负载均衡算法（Service Time、Queue Length、Average Rate），从而能够根据系统当前状况动态地调整 IO 请求的分配情况。其中，Service Time 算法考虑的指标是 IO 读写时延，Queue Length 算法考虑的指标是未完成任务数、Average Rate 算法考虑的指标是速度。同时，我们考虑了以下问题：
 
 - 为了避免IO性能波动带来的影响，采用平均时延/平均速度的指标；
 - 为了避免不同类型的IO性能差异带来的影响，需要区分读写类型；
@@ -393,12 +393,12 @@ h3 {
 
 <div style="text-align: center">图10 主要框架</div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们所有的操作几乎都在上图中的 **额外操作** 中进行，其中，我们截取了spdk中的spdk_bdev_register函数，增加了以下额外操作：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们所有的操作几乎都在上图中的 **SUMP模块** 中进行，其中，我们截取了spdk中的spdk_bdev_register函数，增加了以下额外操作：
 
 - 路径聚合：声明了 ump_bdev 用于表示同一 uuid 的设备；
 - IO操作：重定义了 spdk_bdev_fn_table 结构体中的函数，即更新块设备（Block Device）操作的函数表；
 - 故障处理：在IO回调函数中，实现故障切换（failover）和故障恢复（failback）；
-- 负载均衡：实现多种负载均衡算法，如轮询（round_robin）、队列深度（queue_length）等。
+- 负载均衡：实现多种负载均衡算法，如轮询（Round Robin）、队列深度（Queue Length）等。
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们的主要实现框架如图11所示。
 
@@ -780,7 +780,7 @@ h3 {
 
 - 函数功能：IO请求完成的回调函数，进行路径状态的更新。IO请求成功时，执行真正的回调函数；失败时进行故障处理，如故障切换等等。
 
-- 输入参数：一个spdk_bdev_io结构体指针bdev_io、指示请求是否成功的布尔值success、回调函数参数cb_arg[<sup>3.5.2</sup>](#anchor-352)
+- 输入参数：一个spdk_bdev_io结构体指针bdev_io、指示请求是否成功的布尔值success、回调函数参数cb_arg [<sup>3.5.2</sup>](#anchor-352)
 
 - 返回值：无
 
@@ -844,7 +844,7 @@ h3 {
 
 ##### (2) 故障恢复
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;从[3.6.1 回调函数](#_361-回调函数)可知，IO失败后系统会利用SPDK中的轮询机制注册一个`poller`函数，每隔一定时间（如1s）下发IO，根据结果判断路径是否已经恢复。该功能的实现函数为`ump_failback`，对应的`poller`函数为`ump_failback_io_fn`，下发IO的结果回调函数为`ump_failback_io_completion_cb`，具体流程如图18所示。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;从 [3.6.1 回调函数](#_361-回调函数) 可知，IO失败后系统会利用SPDK中的轮询机制注册一个`poller`函数，每隔一定时间（如1s）下发IO，根据结果判断路径是否已经恢复。该功能的实现函数为`ump_failback`，对应的`poller`函数为`ump_failback_io_fn`，下发IO的结果回调函数为`ump_failback_io_completion_cb`，具体流程如图18所示。
 
 <div style="text-align: center">
 
@@ -908,7 +908,7 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
 ### 3.7 负载均衡
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由[3.5.3 IO请求](#anchor-353)可知，IO请求函数会调用**ump_bdev_find_iopath**函数获取IO路径。我们在该函数聚合多种路径选择算法，可根据用户选择指定特定算法。下面进一步解析**ump_bdev_find_iopath**函数。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由 [3.5.3 IO请求](#anchor-353) 可知，IO请求函数会调用**ump_bdev_find_iopath**函数获取IO路径。我们在该函数聚合多种路径选择算法，可根据用户选择指定特定算法。下面进一步解析**ump_bdev_find_iopath**函数。
 
 - 函数功能：根据用户指定的负载均衡算法，从ump_channel中寻找一条可用的IO路径。
 
@@ -947,7 +947,7 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
 #### 3.7.1 静态负载均衡
 
-##### (1) round_robin
+##### (1) Round Robin
 
 - 实现函数：ump_find_iopath_round_robin
 
@@ -974,7 +974,7 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
   }
   ```
 
-##### (2) random
+##### (2) Random
 
 - 实现函数：ump_find_iopath_random
 
@@ -998,7 +998,7 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
   }
   ```
 
-##### (3) weight
+##### (3) Weight
 
 - 实现函数：ump_find_iopath_random_weight_static
 
@@ -1024,7 +1024,7 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
   }
   ```
 
-##### (4) hash
+##### (4) Hash
 
 - 实现函数：ump_find_iopath_hash
 
@@ -1047,11 +1047,11 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
 #### 3.7.2 动态负载均衡
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;正如[2.5.2 动态负载均衡设计](#anchor-252)所示，动态负载均衡的各算法主要分为3个模块实现，下面详细介绍一下不同负载均衡算法在各模块的实现。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;正如 [2.5.2 动态负载均衡设计](#anchor-252) 所示，动态负载均衡的各算法主要分为3个模块实现，下面详细介绍一下不同负载均衡算法在各模块的实现。
 
 ##### (1) 路径选择模块
 
-- service_time算法
+- Service Time算法
 
   - 实现函数：ump_find_iopath_service_time
 
@@ -1065,15 +1065,15 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
     </div>
 
-    <div style="text-align: center">图19 service_time 流程</div>
+    <div style="text-align: center">图19 Service Time 流程</div>
 
-- average_rate算法
+- Average Rate算法
 
   - 实现函数：ump_find_iopath_least_average_rate
   - 关键思路：根据读写类型，选择平均IO速度最大的路径并返回
-  - 主要流程与service_time算法类似
+  - 主要流程与 Service Time 算法类似
 
-- queue_length算法
+- Queue Length算法
 
   - 实现函数：ump_find_iopath_queue_length
   - 关键思路：寻找队列深度最低的路径
@@ -1124,11 +1124,11 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
 - 各算法所需操作：
 
-  - service_time算法：定期将所有路径的平均IO时延置为0
+  - Service Time 算法：定期将所有路径的平均IO时延置为0
 
-  - average_rate算法：定期将所有路径的平均IO速度置为最大
+  - Average Rate 算法：定期将所有路径的平均IO速度置为最大
 
-  - queue_length算法：无需重置
+  - Queue Length 算法：无需重置
 
 - 代码：
 
@@ -1146,7 +1146,7 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 
 ## 4 成果展示
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[环境搭建](#_40-环境搭建)部分是为了最终展示做准备，展示部分的大纲为：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[环境搭建](#_40-环境搭建) 部分是为了最终展示做准备，展示部分的大纲为：
 
 - [路径聚合展示](#_41-路径聚合展示)
 - [故障处理展示](#_42-故障处理展示)
@@ -1425,7 +1425,7 @@ sudo module/sump/scripts/port_limit.sh 1 1 100 100
 
 ### 4.1 路径聚合展示
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;首先按照[环境搭建 - 启动 NVMe over TCP 存储端](#_401-启动-nvme-over-tcp-存储端)部分配置好 NVMe over TCP 存储端
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;首先按照 [环境搭建 - 启动 NVMe over TCP 存储端](#_401-启动-nvme-over-tcp-存储端) 部分配置好 NVMe over TCP 存储端
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以查看创建好的 NVMe-oF 子系统：
 
@@ -1439,7 +1439,7 @@ sudo module/sump/scripts/port_limit.sh 1 1 100 100
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;这里配置了 4 个监听端口，也就是说，主机端可以与存储存储端建立**4 条 IO 路径**远程连接
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;接着按照[环境搭建 - 启动 SPDK vhost Target 主机端](#_403-启动-spdk-vhost-target-主机端)部分开启 Vhost 主机端
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;接着按照 [环境搭建 - 启动 SPDK vhost Target 主机端](#_403-启动-spdk-vhost-target-主机端) 部分开启 Vhost 主机端
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如果直接启动原生 SPDK Vhost Target，并尝试连接通过多条链路与存储端同一设备连接，结果如下：
 
@@ -1480,7 +1480,7 @@ sudo module/sump/scripts/port_limit.sh 1 1 100 100
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;综上所述，我们正确地实现了用户态软件的多路径聚合功能。
 
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;接下来，我们对单路径和多路径的速度进行测试，先按照[环境搭建 - 使用 tc 和 iptables 命令对端口限速](#_407-使用-tc-和-iptables-命令对端口限速)部分对每条路径都限速 10MBps，再分别使用原生的 SPDK Vhost Target 和注入了本项目多路径模块的 SPDK Vhost Target，将连接的设备挂载到 NBD 硬盘上，再使用 fio 工具 ，对这块 NBD 硬盘进行 IO 操作，得到如下测试结果：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;接下来，我们对单路径和多路径的速度进行测试，先按照 [环境搭建 - 使用 tc 和 iptables 命令对端口限速](#_407-使用-tc-和-iptables-命令对端口限速) 部分对每条路径都限速 10MBps，再分别使用原生的 SPDK Vhost Target 和注入了本项目多路径模块的 SPDK Vhost Target，将连接的设备挂载到 NBD 硬盘上，再使用 fio 工具 ，对这块 NBD 硬盘进行 IO 操作，得到如下测试结果：
 
 ```shell
 sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtime=60 -time_based=1 -filename=/dev/nbd0 -name="fio test" -iodepth=64 -write_bw_log=rw -write_lat_log=rw -write_iops_log=rw
@@ -1498,7 +1498,7 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 ### 4.2 故障处理展示
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;继续以[路径聚合展示](#_41-路径聚合展示)部分搭建的场景举例，如果直接使用原生的 SPDK Vhost Target，将连接的一条 IO 路径挂载到 NBD 硬盘上，再使用 fio 工具 ，对这块 NBD 硬盘进行 IO 操作：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;继续以 [路径聚合展示](#_41-路径聚合展示) 部分搭建的场景举例，如果直接使用原生的 SPDK Vhost Target，将连接的一条 IO 路径挂载到 NBD 硬盘上，再使用 fio 工具 ，对这块 NBD 硬盘进行 IO 操作：
 
 <div style="text-align: center">
 
@@ -1508,7 +1508,7 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 <div style="text-align: center">图26 故障处理展示1</div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;与此同时，在 fio 进行的期间，按照[环境搭建 - 启动 NVMe over TCP 存储端](#_401-启动-nvme-over-tcp-存储端)部分的命令移除远程存储端这条路径的监听端口，即模拟这条路径故障的情形：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;与此同时，在 fio 进行的期间，按照 [环境搭建 - 启动 NVMe over TCP 存储端](#_401-启动-nvme-over-tcp-存储端) 部分的命令移除远程存储端这条路径的监听端口，即模拟这条路径故障的情形：
 
 <div style="text-align: center">
 
@@ -1576,9 +1576,9 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 ### 4.3 负载均衡展示
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;继续以[路径聚合展示](#_41-路径聚合展示)部分搭建的场景举例，使用注入了本项目多路径模块后的 SPDK Vhost Target，在启动时指定不同的负载均衡算法，将聚合好的多路径块设备挂载到同样的 NBD 硬盘上，再使用 fio 命令，对这块 NBD 硬盘进行 IO 操作。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;继续以 [路径聚合展示](#_41-路径聚合展示) 部分搭建的场景举例，使用注入了本项目多路径模块后的 SPDK Vhost Target，在启动时指定不同的负载均衡算法，将聚合好的多路径块设备挂载到同样的 NBD 硬盘上，再使用 fio 命令，对这块 NBD 硬盘进行 IO 操作。
 
-按照[环境搭建 - 使用 tc 和 iptables 命令对端口限速](#_407-使用-tc-和-iptables-命令对端口限速)部分对 4 条路径分别限速为 1MBps、1MBps、100MBps 和 100MBps ，即总带宽为 202Mbps 。收集 IO 速度相关数据，得到不同负载均衡算法的测试结果：
+按照 [环境搭建 - 使用 tc 和 iptables 命令对端口限速](#_407-使用-tc-和-iptables-命令对端口限速) 部分对 4 条路径分别限速为 1MBps、1MBps、100MBps 和 100MBps ，即总带宽为 202Mbps 。收集 IO 速度相关数据，得到不同负载均衡算法的测试结果：
 
 <div style="text-align: center">
 
@@ -1736,7 +1736,7 @@ sudo ./vhost.sh -m queue
 
 ### 4.4 与内核态多路径对比展示
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;首先按照[环境搭建 - 启动 SPDK iSCSI Target 存储端](#_402-启动-spdk-iscsi-target-存储端)部分配置好 SPDK iSCSI 存储端，然后按照[环境搭建 - _403-启动-spdk-vhost-target-主机端](#_403-启动-spdk-vhost-target-主机端)部分连接 SPDK iSCSI 存储端，按照[环境搭建 - 使用 tc 和 iptables 命令对端口限速](#_407-使用-tc-和-iptables-命令对端口限速)部分对 4 条路径分别限速为 10MBps、10MBps、500MBps 和 500MBps ，即总带宽为 1020MBps ，将聚合好的多路径块设备挂载到 NBD 硬盘上，再使用如下 fio 命令，对这块 NBD 硬盘进行 IO 操作：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;首先按照 [环境搭建 - 启动 SPDK iSCSI Target 存储端](#_402-启动-spdk-iscsi-target-存储端) 部分配置好 SPDK iSCSI 存储端，然后按照 [环境搭建 - _403-启动-spdk-vhost-target-主机端](#_403-启动-spdk-vhost-target-主机端) 部分连接 SPDK iSCSI 存储端，按照 [环境搭建 - 使用 tc 和 iptables 命令对端口限速](#_407-使用-tc-和-iptables-命令对端口限速) 部分对 4 条路径分别限速为 10MBps、10MBps、500MBps 和 500MBps ，即总带宽为 1020MBps ，将聚合好的多路径块设备挂载到 NBD 硬盘上，再使用如下 fio 命令，对这块 NBD 硬盘进行 IO 操作：
 
 ```shell
 sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtime=64 -time_based=1 -filename=/dev/nbd0 -name="fio test" -iodepth=128
@@ -1795,7 +1795,7 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 ### 4.5 对接 QEMU 虚拟机展示
 
-以[路径聚合展示](#_41-路径聚合展示)部分搭建的场景举例，使用注入了本项目多路径模块后的 SPDK Vhost Target，按照[环境搭建 - 通过 QEMU 虚拟机下发 IO](#_404-通过-qemu-虚拟机下发-io)部分配置好 QEMU 虚拟机的存储后端，启动 QEMU：
+以 [路径聚合展示](#_41-路径聚合展示) 部分搭建的场景举例，使用注入了本项目多路径模块后的 SPDK Vhost Target，按照 [环境搭建 - 通过 QEMU 虚拟机下发 IO](#_404-通过-qemu-虚拟机下发-io) 部分配置好 QEMU 虚拟机的存储后端，启动 QEMU：
 
 
 

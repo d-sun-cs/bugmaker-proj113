@@ -51,8 +51,11 @@ void ump_bdev_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, void 
         free(completion_ctx);
         ump_bdev_submit_request(ch, bdev_io);
     }
-    
 }
+
+/**********************************************************************************/
+/****************************** load balancing begin ******************************/
+/**********************************************************************************/
 
 /********************************************************
 * Function name:    ump_bdev_find_iopath
@@ -85,7 +88,7 @@ struct ump_bdev_iopath *ump_bdev_find_iopath(struct ump_bdev_channel *ump_channe
 #elif RATE
     iopath = ump_find_iopath_rate(ump_channel, bdev_io);
 #elif AVG_RATE
-    iopath = ump_find_iopath_least_average_rate(ump_channel, bdev_io);
+    iopath = ump_find_iopath_last_average_rate(ump_channel, bdev_io);
 #else
     iopath = ump_find_iopath_queue_length(ump_channel);
 #endif
@@ -93,10 +96,9 @@ struct ump_bdev_iopath *ump_bdev_find_iopath(struct ump_bdev_channel *ump_channe
     return iopath;
 }
 
-根据读写类型，选择平均IO时延最小的路径并返回
 /********************************************************
-* Function name:    ump_bdev_find_iopath
-* Description:      根据指定的负载均衡算法从ump_channel中寻找一条I/O路径
+* Function name:    ump_find_iopath_round_robin
+* Description:      按照设定的顺序选择路径并返回
 * Parameter:
 *   @ump_channel    ump_bedv_channel结构体指针，保存了I/O路径队列
 * Return:           若找到路径，则返回ump_bdev_iopath结构体指针，否则返回空指针        
@@ -112,7 +114,6 @@ struct ump_bdev_iopath *ump_find_iopath_round_robin(struct ump_bdev_channel *ump
         if (iopath->available && idx == turn)
         {
             turn++;
-            sump_printf("%s's IO channel is chosen\n", iopath->bdev->name);
             return iopath;
         }
         else if (!(iopath->available) && idx == turn)
@@ -132,13 +133,20 @@ struct ump_bdev_iopath *ump_find_iopath_round_robin(struct ump_bdev_channel *ump
             turn++;
         else
         {
-            // sump_printf("%s's IO channel is chosen\n", iopath->bdev->name);
             return iopath;
         }
     }
     return NULL;
 }
 
+/********************************************************
+* Function name:    ump_find_iopath_service_time
+* Description:      根据读写类型，选择平均IO时延最小的路径并返回
+* Parameter:
+*   @ump_channel    ump_bedv_channel结构体指针，保存了I/O路径队列
+*   @bdev_io        spdk_bdev_io结构体指针，保存了I/O操作的相关消息
+* Return:           若找到路径，则返回ump_bdev_iopath结构体指针，否则返回空指针        
+**********************************************************/
 struct ump_bdev_iopath *ump_find_iopath_service_time(struct ump_bdev_channel *ump_channel, struct spdk_bdev_io *bdev_io)
 {
     
@@ -167,67 +175,18 @@ struct ump_bdev_iopath *ump_find_iopath_service_time(struct ump_bdev_channel *um
             }
         }
     }
-    
-    // sump_printf("%s's IO channel is chosen\n", iopath_chosen->bdev->name);
     return iopath_chosen;
 }
-void update_iopath(struct ump_bdev_iopath *iopath, struct spdk_bdev_io *bdev_io)
-{
 
-    iopath->io_incomplete--;                                                    // 负载均衡算法：queue-length
-
-    struct io_queue_ele *time_ele = calloc(1, sizeof(struct io_queue_ele));
-    if (time_ele == NULL)
-    {
-        fprintf(stderr, "calloc for io_queue_ele failed\n");
-        return;
-    }
-    time_ele->io_time = spdk_get_ticks() - bdev_io->internal.submit_tsc;
-    time_ele->io_size = (bdev_io->u.bdev.num_blocks) * spdk_bdev_get_block_size(bdev_io->bdev);
-    double tmp;
-
-    if (bdev_io->type == SPDK_BDEV_IO_TYPE_READ)
-    {
-        update_iopath_detail(time_ele, &iopath->io_read_queue);
-
-        tmp = (double)time_ele->io_size / (double)time_ele->io_time;
-        iopath->read_rate = tmp * spdk_get_ticks_hz();
-    }
-    else
-    {
-        update_iopath_detail(time_ele, &iopath->io_write_queue);
-
-        tmp = (double)time_ele->io_size / (double)time_ele->io_time;
-        iopath->write_rate = tmp * spdk_get_ticks_hz();
-    }
-}
-void update_iopath_detail(struct io_queue_ele *time_ele, struct io_queue *t_queue)
-{
-    double tmp;
-
-    TAILQ_INSERT_TAIL(&t_queue->time_list, time_ele, tailq);
-    t_queue->io_time_all += time_ele->io_time;
-    t_queue->io_size_all += time_ele->io_size;
-
-    if (t_queue->len < 20) // 记录20次io的时延
-    {
-        t_queue->len++;
-        t_queue->io_time_avg = t_queue->io_time_all / t_queue->len;
-        tmp = (double)t_queue->io_size_all / (double)t_queue->io_time_all;          // 速度
-        t_queue->io_rate_avg = tmp * spdk_get_ticks_hz();
-        return;
-    }
-    struct io_queue_ele *tqh_first = t_queue->time_list.tqh_first;
-    TAILQ_REMOVE(&t_queue->time_list, tqh_first, tailq);
-    t_queue->io_time_all -= tqh_first->io_time;
-    t_queue->io_size_all -= tqh_first->io_size;
-    free(tqh_first);
-    t_queue->io_time_avg = t_queue->io_time_all / t_queue->len;
-    tmp = (double)t_queue->io_size_all / (double)t_queue->io_time_all;          // 速度
-    t_queue->io_rate_avg = tmp * spdk_get_ticks_hz();
-}
-
-struct ump_bdev_iopath *ump_find_iopath_least_average_rate(struct ump_bdev_channel *ump_channel, struct spdk_bdev_io *bdev_io)
+/********************************************************
+* Function name:    ump_find_iopath_last_average_rate
+* Description:      根据读写类型，选择平均IO速度最大的路径并返回
+* Parameter:
+*   @ump_channel    ump_bedv_channel结构体指针，保存了I/O路径队列
+*   @bdev_io        spdk_bdev_io结构体指针，保存了I/O操作的相关消息
+* Return:           若找到路径，则返回ump_bdev_iopath结构体指针，否则返回空指针        
+**********************************************************/
+struct ump_bdev_iopath *ump_find_iopath_last_average_rate(struct ump_bdev_channel *ump_channel, struct spdk_bdev_io *bdev_io)
 {
     double max_rate = 0;             // 初始化为最小
     struct ump_bdev_iopath *iopath, *iopath_chosen;
@@ -239,10 +198,9 @@ struct ump_bdev_iopath *ump_find_iopath_least_average_rate(struct ump_bdev_chann
         max_rate = iopath_chosen->io_read_queue.io_rate_avg;
         TAILQ_FOREACH(iopath, &ump_channel->iopath_list, tailq)
         {
-            sump_printf("%s's read rate %lf\n", iopath->bdev->name, iopath->io_read_queue.io_rate_avg);
+            // sump_printf("%s's read rate %lf\n", iopath->bdev->name, iopath->io_read_queue.io_rate_avg);
             if (iopath->available && iopath->io_read_queue.io_rate_avg > max_rate)
             {
-                // sump_printf("change max!\n");
                 max_rate = iopath->io_read_queue.io_rate_avg;
                 iopath_chosen = iopath;
             }
@@ -253,38 +211,48 @@ struct ump_bdev_iopath *ump_find_iopath_least_average_rate(struct ump_bdev_chann
         max_rate = iopath_chosen->io_write_queue.io_rate_avg;
         TAILQ_FOREACH(iopath, &ump_channel->iopath_list, tailq)
         {
-            sump_printf("%s's write rate %lf\n", iopath->bdev->name, iopath->io_write_queue.io_rate_avg);
+            // sump_printf("%s's write rate %lf\n", iopath->bdev->name, iopath->io_write_queue.io_rate_avg);
             if (iopath->available && iopath->io_write_queue.io_rate_avg > max_rate)
             {
-                // sump_printf("change max!\n");
                 max_rate = iopath->io_write_queue.io_rate_avg;
                 iopath_chosen = iopath;
             }
         }
     }
-    
-    // sump_printf("%s's IO channel is chosen\n", iopath_chosen->bdev->name);
     return iopath_chosen;
 }
 
+/********************************************************
+* Function name:    ump_find_iopath_queue_length
+* Description:      根据读写类型，选择未完成任务数最低的路径并返回
+* Parameter:
+*   @ump_channel    ump_bedv_channel结构体指针，保存了I/O路径队列
+* Return:           若找到路径，则返回ump_bdev_iopath结构体指针，否则返回空指针        
+**********************************************************/
 struct ump_bdev_iopath *ump_find_iopath_queue_length(struct ump_bdev_channel *ump_channel)
 {
     uint64_t min_io_count = UINT64_MAX;             // 最小未完成请求数 初始化为最大
     struct ump_bdev_iopath *iopath, *iopath_chosen;
     TAILQ_FOREACH(iopath, &ump_channel->iopath_list, tailq)
     {
-        sump_printf("%s's IO channel is visited, incomplete task:%ld\n", iopath->bdev->name, iopath->io_incomplete);
+        // sump_printf("%s's IO channel is visited, incomplete task:%ld\n", iopath->bdev->name, iopath->io_incomplete);
         if (iopath->available && iopath->io_incomplete < min_io_count)
         {
             min_io_count = iopath->io_incomplete;
             iopath_chosen = iopath;
         }
     }
-    // sump_printf("%s's IO channel is chosen, incomplete task:%ld\n", iopath_chosen->bdev->name, iopath_chosen->io_incomplete);
     iopath_chosen->io_incomplete++;
     return iopath_chosen;
 }
 
+/********************************************************
+* Function name:    ump_find_iopath_queue_random
+* Description:      随机选择一条路径并返回
+* Parameter:
+*   @ump_channel    ump_bedv_channel结构体指针，保存了I/O路径队列
+* Return:           若找到路径，则返回ump_bdev_iopath结构体指针，否则返回空指针        
+**********************************************************/
 struct ump_bdev_iopath *ump_find_iopath_random(struct ump_bdev_channel *ump_channel)
 {
     struct ump_bdev_iopath *iopath;
@@ -320,6 +288,13 @@ struct ump_bdev_iopath *ump_find_iopath_random(struct ump_bdev_channel *ump_chan
 
 }
 
+/********************************************************
+* Function name:    ump_find_iopath_random_weight_static
+* Description:      在随机法的基础之上，为每条路径分配一个权重。权重越高，这条路径被选中的概率越大
+* Parameter:
+*   @ump_channel    ump_bedv_channel结构体指针，保存了I/O路径队列
+* Return:           若找到路径，则返回ump_bdev_iopath结构体指针，否则返回空指针        
+**********************************************************/
 struct ump_bdev_iopath *ump_find_iopath_random_weight_static(struct ump_bdev_channel *ump_channel)
 {
     struct ump_bdev_iopath *iopath;
@@ -328,21 +303,13 @@ struct ump_bdev_iopath *ump_find_iopath_random_weight_static(struct ump_bdev_cha
     
     // 权重，暂时设定为4条路径
     float w[4] = {0.1, 0.1, 0.4, 0.4};
-    // float w[4] = {1.0, 0, 0, 0};
 
     // 累积和
     float s[4];
     s[0] = w[0];
     for (i = 1; i < 4; i++)
         s[i] = s[i - 1] + w[i];
-    // printf("%f,%f\n", s[3],s[3]-1.0);
-    // if (s[3] < 1.0+1e-6 && s[3] > 1.0-1e-6)
-    // {
-    //     fprintf(stderr, "the sum of weights must be one.\n");
-    //     return NULL;
-    // }
 
-    // 先不考虑无路径可用的情况
     while (1)
     {
         // 随机选择一个
@@ -353,14 +320,7 @@ struct ump_bdev_iopath *ump_find_iopath_random_weight_static(struct ump_bdev_cha
         factor2 = (float)(rand() % factor1);
 
         factor2 = factor2 / factor1;
-        // if (factor2 < s[0])
-        //     chose_id = 0;
-        // else if (factor2 < s[1])
-        //     chose_id = 1;
-        // else if (factor2 < s[2])
-        //     chose_id = 2;
-        // else if (factor2 < s[3])
-        //     chose_id = 3;
+
         p = s;
         for (i = 0 ;; p++, i++)
         {
@@ -379,13 +339,20 @@ struct ump_bdev_iopath *ump_find_iopath_random_weight_static(struct ump_bdev_cha
     }
 }
 
+/********************************************************
+* Function name:    ump_find_iopath_hash
+* Description:      对 IO 请求的状态信息进行哈希运算，再与路径列表大小进行取模运算，获得要进行 IO 下发的路径
+* Parameter:
+*   @ump_channel    ump_bedv_channel结构体指针，保存了I/O路径队列
+*   @bdev_io        spdk_bdev_io结构体指针，保存了I/O操作的相关消息
+* Return:           若找到路径，则返回ump_bdev_iopath结构体指针，否则返回空指针        
+**********************************************************/
 struct ump_bdev_iopath *ump_find_iopath_hash(struct ump_bdev_channel *ump_channel, struct spdk_bdev_io *bdev_io)
 {
     struct ump_bdev_iopath *iopath;
 
     // hash
     unsigned int chose_id = (bdev_io->u.bdev.offset_blocks / bdev_io->u.bdev.num_blocks) % ump_channel->max_id;
-    // printf("chose id:%u\n", chose_id);
     TAILQ_FOREACH(iopath, &ump_channel->iopath_list, tailq)
     {
         if (iopath->available && chose_id == iopath->id)
@@ -400,6 +367,14 @@ struct ump_bdev_iopath *ump_find_iopath_hash(struct ump_bdev_channel *ump_channe
     return NULL;
 }
 
+/********************************************************
+* Function name:    ump_find_iopath_rate
+* Description:      根据读写类型，选择IO速度最大的路径并返回
+* Parameter:
+*   @ump_channel    ump_bedv_channel结构体指针，保存了I/O路径队列
+*   @bdev_io        spdk_bdev_io结构体指针，保存了I/O操作的相关消息
+* Return:           若找到路径，则返回ump_bdev_iopath结构体指针，否则返回空指针        
+**********************************************************/
 struct ump_bdev_iopath *ump_find_iopath_rate(struct ump_bdev_channel *ump_channel, struct spdk_bdev_io *bdev_io)
 {
     uint64_t max_rate = 0;             // 初始化为最小
@@ -431,10 +406,86 @@ struct ump_bdev_iopath *ump_find_iopath_rate(struct ump_bdev_channel *ump_channe
             }
         }
     }
-    
-    // sump_printf("%s's IO channel is chosen\n", iopath_chosen->bdev->name);
     return iopath_chosen;
 }
+
+/********************************************************
+* Function name:    update_iopath
+* Description:      动态负载均衡算法的路径状态更新模块，用于更新路径状态信息
+* Parameter:
+*   @iopath         ump_bdev_iopath结构体指针，即要更新的路径
+*   @bdev_io        spdk_bdev_io结构体指针，保存了I/O操作的相关消息
+* Return:           NULL     
+**********************************************************/
+void update_iopath(struct ump_bdev_iopath *iopath, struct spdk_bdev_io *bdev_io)
+{
+
+    iopath->io_incomplete--;                                                    // 负载均衡算法：queue-length
+
+    struct io_queue_ele *time_ele = calloc(1, sizeof(struct io_queue_ele));
+    if (time_ele == NULL)
+    {
+        fprintf(stderr, "calloc for io_queue_ele failed\n");
+        return;
+    }
+    time_ele->io_time = spdk_get_ticks() - bdev_io->internal.submit_tsc;
+    time_ele->io_size = (bdev_io->u.bdev.num_blocks) * spdk_bdev_get_block_size(bdev_io->bdev);
+    double tmp;
+
+    if (bdev_io->type == SPDK_BDEV_IO_TYPE_READ)
+    {
+        update_iopath_detail(time_ele, &iopath->io_read_queue);
+
+        tmp = (double)time_ele->io_size / (double)time_ele->io_time;
+        iopath->read_rate = tmp * spdk_get_ticks_hz();
+    }
+    else
+    {
+        update_iopath_detail(time_ele, &iopath->io_write_queue);
+
+        tmp = (double)time_ele->io_size / (double)time_ele->io_time;
+        iopath->write_rate = tmp * spdk_get_ticks_hz();
+    }
+}
+
+/********************************************************
+* Function name:    update_iopath_detail
+* Description:      动态负载均衡算法的路径状态更新模块的辅助函数，用于更新 IO 操作队列（记录IO操作信息）
+* Parameter:
+*   @time_ele       io_queue_ele结构体指针，记录了本次 IO 操作的相关信息
+*   @t_queue        io_queue结构体指针，即要更新的队列（保存了过去一段时间的 IO 操作信息）
+* Return:           NULL     
+**********************************************************/
+void update_iopath_detail(struct io_queue_ele *time_ele, struct io_queue *t_queue)
+{
+    double tmp;
+
+    TAILQ_INSERT_TAIL(&t_queue->time_list, time_ele, tailq);
+    t_queue->io_time_all += time_ele->io_time;
+    t_queue->io_size_all += time_ele->io_size;
+
+    if (t_queue->len < 20) // 记录20次io的时延
+    {
+        t_queue->len++;
+        t_queue->io_time_avg = t_queue->io_time_all / t_queue->len;
+        tmp = (double)t_queue->io_size_all / (double)t_queue->io_time_all;          // 速度
+        t_queue->io_rate_avg = tmp * spdk_get_ticks_hz();
+        return;
+    }
+    struct io_queue_ele *tqh_first = t_queue->time_list.tqh_first;
+    TAILQ_REMOVE(&t_queue->time_list, tqh_first, tailq);
+    t_queue->io_time_all -= tqh_first->io_time;
+    t_queue->io_size_all -= tqh_first->io_size;
+    free(tqh_first);
+    t_queue->io_time_avg = t_queue->io_time_all / t_queue->len;
+    tmp = (double)t_queue->io_size_all / (double)t_queue->io_time_all;          // 速度
+    t_queue->io_rate_avg = tmp * spdk_get_ticks_hz();
+}
+
+/**********************************************************************************/
+/******************************* load balancing end *******************************/
+/**********************************************************************************/
+
 
 /********************************************************
 * Function name:    ump_bdev_channel_clear_all_iopath
@@ -457,74 +508,14 @@ void ump_bdev_channel_clear_all_iopath(struct ump_bdev_channel *ump_channel)
     }
 }
 
+
+
 /********************************************************
-* Function name:    ump_bdev_channel_create_cb
-* Description:      创建完channel的回调函数（在spdk_io_device_register时指定，get_io_channel时若没有channel会调用） 通过回调函数来分配新I/O通道所需的任何资源 （这里主要是更新iopath）
-* Parameter:
-*   @io_device      ump_bedv结构体指针
-*   @ctx_buf        ump_bdev_channel结构体指针
+* Function name:    ump_io_count_reset_fn
+* Description:      SUMP 注册的poller函数，用于输出各条路径的 IO 信息；以及用于负载均衡算法中的定期重置模块
+* Parameter:        无
 * Return:           0表示成功，-1表示失败        
 **********************************************************/
-int ump_bdev_channel_create_cb(void *io_device, void *ctx_buf)
-{
-    struct ump_bdev *mbdev = io_device; // io_device和mbdev的第一个参数为bdev
-    struct ump_bdev_channel *ump_channel = ctx_buf;
-    struct spdk_list_bdev *list_bdev = NULL;
-    struct spdk_bdev *bdev = NULL;
-    struct spdk_io_channel *io_channel = NULL;
-    struct ump_bdev_iopath *iopath = NULL;
-    // ljx: 添加if(TAILQ_EMPTY(&ump_bdev_manage.ump_bdev_list))
-    // if (TAILQ_EMPTY(&ump_channel->iopath_list))
-    TAILQ_INIT(&ump_channel->iopath_list); // 当前mbdev在当前线程的各条路径
-    TAILQ_INSERT_TAIL(&g_ump_bdev_channels, ump_channel, tailq);
-    ump_channel->max_id = 0;            // ljx
-
-    // 创建poller用于统计
-    io_count_poller = spdk_poller_register(ump_io_count_reset_fn, NULL, 300000); // 轮询的时间单位是微秒
-
-    // 遍历mbdev的所有bdev
-    TAILQ_FOREACH(list_bdev, &mbdev->spdk_bdev_list, tailq)
-    {
-        bdev = list_bdev->bdev;
-        io_channel = bdev->fn_table->get_io_channel(bdev->ctxt); // 这里的bdev->ctxt为mbdev
-        if (io_channel == NULL)
-        {
-            fprintf(stderr, "ump bdev channel create get iopath channel failed.\n");
-            goto err;
-        }
-
-        iopath = calloc(1, sizeof(struct ump_bdev_iopath));
-        if (iopath == NULL)
-        {
-            fprintf(stderr, "calloc for iopath failed\n");
-            spdk_put_io_channel(io_channel);
-            goto err;
-        }
-
-        iopath->io_channel = io_channel;
-        iopath->bdev = bdev;
-        iopath->id = ump_channel->max_id++;
-        
-        // ump_io_queue_init(&iopath->io_read_queue);     // io时间初始化为最小，确保一开始每一条路径都会被加进去
-        // ump_io_queue_init(&iopath->io_write_queue);
-        // iopath->available = true;
-        // iopath->io_incomplete = 0;          // 未完成任务数初始化为0
-        // iopath->reconnecting = false;
-        // iopath->read_rate = 10e32;
-        // iopath->write_rate = 10e32;
-        ump_iopath_init(iopath);
-        count[iopath->id] = 0;
-        TAILQ_INSERT_TAIL(&ump_channel->iopath_list, iopath, tailq);
-        sump_printf("%s's io channel is added\n", bdev->name);
-    }
-
-    return 0;
-
-err:
-    ump_bdev_channel_clear_all_iopath(ump_channel);
-    return -1;
-}
-
 int ump_io_count_reset_fn()
 {
     static uint64_t pre = 0;
@@ -571,7 +562,6 @@ void ump_bdev_channel_destroy_cb(void *io_device, void *ctx_buf)
 
 int ump_bdev_destruct(void *ctx)
 {
-    // TODO
     sump_printf("ump_bdev_destruct\n");
     return 0;
 }

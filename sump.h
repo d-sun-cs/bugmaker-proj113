@@ -137,7 +137,7 @@ struct ump_bdev_iopath *ump_find_iopath_random(struct ump_bdev_channel *ump_chan
 struct ump_bdev_iopath *ump_find_iopath_random_weight_static(struct ump_bdev_channel *ump_channel);
 struct ump_bdev_iopath *ump_find_iopath_hash(struct ump_bdev_channel *ump_channel, struct spdk_bdev_io *bdev_io);
 struct ump_bdev_iopath *ump_find_iopath_rate(struct ump_bdev_channel *ump_channel, struct spdk_bdev_io *bdev_io);
-struct ump_bdev_iopath *ump_find_iopath_least_average_rate(struct ump_bdev_channel *ump_channel, struct spdk_bdev_io *bdev_io);
+struct ump_bdev_iopath *ump_find_iopath_last_average_rate(struct ump_bdev_channel *ump_channel, struct spdk_bdev_io *bdev_io);
 
 void update_iopath(struct ump_bdev_iopath *iopath, struct spdk_bdev_io *bdev_io);
 void update_iopath_detail(struct io_queue_ele *time_ele, struct io_queue *q);
