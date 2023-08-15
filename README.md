@@ -28,7 +28,7 @@
 
 将上述场景具体一点来讲，在存储结点，可以使用 **SPDK NVMe-oF Target** 提供远程的 IO 功能，在计算结点，可以使用 **QEMU + SPDK Vhost Target** 为虚拟机处理 IO，其中 SPDK Vhost Target 既作为半虚拟化 QEMU 进行磁盘 IO 的后端，又负责连接远程存储结点的 SPDK NVMe-oF Target，如图1所示。
 
-<img src="assets/fig1-mp1.png" style="float: center" />
+<img src="assets/fig1-mp1.png" width="50%" />
 
 图1
 
@@ -36,7 +36,7 @@
 
 我们的实现方案可以简要概括为：通过**劫持动态链接库**的方式，在**无侵入、不修改 SPDK 原本代码**的基础上，为 SPDK 扩展一个用户态多路径组件，这个模块依然运行在用户态下，**拦截 SPDK 原生组件创建的远程 IO 路径**，并将其统一管理，聚合成一条高效可靠的路径，再提供给 SPDK 原生模块，让其像使用原生 IO 路径一样的方式使用这条聚合多路径，再在此基础上进一步开发，实现**故障处理、负载均衡**等多路径功能，如图2所示。
 
-<img src="assets/fig2-mp2.png" style="float: center" />
+<img src="assets/fig2-mp2.png" width="50%" />
 
 图2
 
@@ -61,12 +61,12 @@
 - 取得了相较于**原生单路径、内核态多路径软件**的性能优势（如图3、图4所示），达到了领域内 **state-of-the-art** 的效果
 
 
-<img src="assets/fig3-单多路径10MBps限速对比.png" alt="" style="zoom:20%;" />
+<img src="assets/fig3-单多路径10MBps限速对比.png" width="50%" />
 
 图3
 
 
-<img src="assets/fig4-用户态内核态对比1-1-100-100MBps限速.png" alt="" style="zoom:20%;" />
+<img src="assets/fig4-用户态内核态对比1-1-100-100MBps限速.png" width="50%" />
 
 图4
 
