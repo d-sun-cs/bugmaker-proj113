@@ -122,6 +122,8 @@ h3 {
 
 - 存储协议支持：SPDK 支持多种存储协议，包括 NVMe（Non-Volatile Memory Express）和 iSCSI（Internet Small Computer System Interface）。这些协议是现代存储系统中常用的协议，SPDK 提供了相应的驱动程序和库，使开发者能够更方便地开发基于这些协议的存储应用程序。
 
+<div id="refer-anchor-15"></div>
+
 2. SPDK 应用的介绍
 
 - 存储协议应用
@@ -132,6 +134,8 @@ h3 {
 
   SPDK 中的 vhost 应用是一个基于用户态的存储服务，它可以将本地的存储设备（如 NVMe SSD）通过 vhost-user 协议提供给的虚拟机或其他进程使用，支持多种存储后端，可以将 SPDK 的 bdev 层提供的任何块设备作为 vhost 的 namespace 或 LUN 导出，同时利用SPDK的轮询模式和零拷贝技术，避免内核态和中断的开销，提高存储性能和效率。
 
+3. bdev 层介绍
+
 <div style="text-align: center">
 
 ![](./assets/fig4-SPDK_arch.png)
@@ -140,13 +144,11 @@ h3 {
 
 <div style="text-align: center">图4 SPDK 存储架构</div>
 
-3. bdev 层介绍
-
 - bdev 的概念
 
   如图4所示，SPDK 中的块设备（bdev）是一种用户态的存储抽象层，它可以让用户通过统一的接口访问不同类型的存储设备，如 NVMe SSD、RAMDisk、Ceph RBD 等，使用户无需关心底层的存储协议和细节，提高存储性能和效率。同时，块设备还支持可插拔的模块化设计，用户可以根据需要加载不同的 bdev 模块，或者自定义自己的 bdev 模块，增加了灵活性和扩展性。
 
-  - 路径注册
+- 路径注册
 
   bdev 层管理着各类型存储设备，不同类型的存储设备在注册时，均需访问到 bdev 层进行注册，例如在进行设备多路径连接时，bdev 层会根据存储设备的来源（如 IP 地址和端口）将设备的路径抽象为一个块设备，并据此实现各种设备配置及 IO 操作。
 
@@ -242,9 +244,7 @@ h3 {
 
 ### 2.2 总体设计架构
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;本项目完全在 SPDK 框架下实现。所以，在对我们的**总体设计架构**进行呈现之前，有必要先对 SPDK 的应用、SPDK 中的块设备（即 bdev 层）进行简单介绍。
-
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;因此，为了实现多路径软件，我们需要基于 bdev 层，对设备的多条路径进行组织与管理。如图5所示，本项目以劫持 SPDK 动态链接库的函数（如设备注册）为基础，在数据面上实现**冗余路径聚合**，保证数据流通，进而可以在控制面上根据 IO 返回情况，动态调整数据面路径，实现**故障处理**与**负载均衡**。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;本项目完全在 SPDK 框架下实现。因此，根据 [研究现状调研](#12-研究现状调研) 部分有关于 [SPDK 的应用、SPDK 中的块设备（即 bdev 层）](#) 的内容，我们需要基于 bdev 层，对设备的多条路径进行组织与管理。如图5所示，本项目以劫持 SPDK 动态链接库的函数（如设备注册）为基础，在数据面上实现**冗余路径聚合**，保证数据流通，进而可以在控制面上根据 IO 返回情况，动态调整数据面路径，实现**故障处理**与**负载均衡**。
 
 <div style="text-align: center">
 
@@ -423,7 +423,7 @@ h3 {
 
 #### 3.3.1 设备组织模式
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图12所示，属于同一个uuid的设备（路径）被聚合为一个ump_bdev，每个ump_bdev都有一个尾队列用于组织所有设备（bdev），尾队列的每个元素对应一个spdk_list_bdev结构体。同时，所有被聚合过的设备（ump_bdev）也是通过尾队列组织起来的，这个尾队列被封装到ump_bdev_manage结构体这一全局变量中。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图12所示，属于同一个 uuid 的设备（路径）被聚合为一个 ump_bdev ，每个 ump_bdev 都有一个尾队列用于组织所有设备（bdev），尾队列的每个元素对应一个 spdk_list_bdev 结构体。同时，所有被聚合过的设备（ump_bdev）也是通过尾队列组织起来的，这个尾队列被封装到 `ump_bdev_manage` 结构体这一全局变量中。
 
 <div style="text-align: center">
 
@@ -435,21 +435,21 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;关于各个结构体的详细介绍如下：
 
-- spdk_list_bdev:
-  - 主要功能：对用于表示设备的spdk_bdev结构体进行封装，方便使用尾队列；
+- `spdk_list_bdev`:
+  - 主要功能：对用于表示设备的 `spdk_bdev` 结构体进行封装，方便使用尾队列；
   - 主要字段：
-    - bdev：原本的spdk_bdev结构体指针；
-    - tailq：TAILQ成员，用于实现尾队列；
-- ump_bdev:
+    - `bdev`：原本的 `spdk_bdev` 结构体指针；
+    - `tailq`：TAILQ 成员，用于实现尾队列；
+- `ump_bdev`:
   - 主要功能：用于表示多路径聚合后的设备；
   - 主要字段：
-    - bdev：原本的spdk_bdev结构体，用于保存聚合后的设备的各项属性；
-    - spdk_bdev_list：一个尾队列，用于组织uuid相同的所有设备；
-    - tailq：TAILQ成员，用于实现尾队列；
-- ump_bdev_manage:
+    - `bdev`：原本的 `spdk_bdev` 结构体，用于保存聚合后的设备的各项属性；
+    - `spdk_bdev_list`：一个尾队列，用于组织 uuid 相同的所有设备；
+    - `tailq`：TAILQ 成员，用于实现尾队列；
+- `ump_bdev_manage`:
   - 主要功能：用于组织被聚合后的所有设备；
   - 主要字段：
-    - ump_bdev_list：一个尾队列，用于组织被聚合后的所有设备。
+    - `ump_bdev_list`：一个尾队列，用于组织被聚合后的所有设备。
 
 #### 3.3.2 路径组织模式
 
@@ -465,29 +465,29 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;关于各个结构体的详细介绍如下：
 
-- ump_bdev_iopath:
-  - 主要功能：用于表示ump_bdev逻辑路径结构；
+- `ump_bdev_iopath`:
+  - 主要功能：用于表示 ump_bdev 逻辑路径结构；
   - 主要字段：
-    - io_channel：原本的spdk_io_channel结构体，表示用于访问IO设备的线程通道；
-    - bdev：原本的spdk_bdev结构体指针；
-    - tailq：TAILQ成员，用于实现尾队列；
-    - available：标志路径是否可用；
-    - io_incomplete：未完成任务数（用于实现负载均衡）；
-    - io_read_queue：读操作IO信息队列（用于实现负载均衡）;
-    - io_write_queue：写操作IO信息队列（用于实现负载均衡）;
-- ump_bdev_channel:
-  - 主要功能：用于组织一个ump_bdev设备的路径；
+    - `io_channel`：原本的 `spdk_io_channel` 结构体，表示用于访问 IO 设备的线程通道；
+    - `bdev`：原本的 `spdk_bdev` 结构体指针；
+    - `tailq`：TAILQ成员，用于实现尾队列；
+    - `available`：标志路径是否可用；
+    - `io_incomplete`：未完成任务数（用于实现负载均衡）；
+    - `io_read_queue`：读操作 IO 信息队列（用于实现负载均衡）;
+    - `io_write_queue`：写操作 IO 信息队列（用于实现负载均衡）;
+- `ump_bdev_channel`:
+  - 主要功能：用于组织一个 `ump_bdev` 设备的路径；
   - 主要字段：
-    - iopath_list：一个尾队列，用于组织一个ump_bdev设备的路径。
+    - `iopath_list`：一个尾队列，用于组织一个 `ump_bdev` 设备的路径。
 
 ### 3.4 注册模块
 
 #### 3.4.1 设备注册
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;正如 [3.2 代码框架](#anchor-321) 中所示，本项目首先会截取spdk中的spdk_bdev_register函数，进而实现对spdk中的各个bdev设备进行重新组织，并更改IO操作的函数表，进而实现路径聚合等一系列功能。下面对我们重新实现的spdk_bdev_register函数进行解析。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;正如 [3.2 代码框架](#anchor-321) 中所示，本项目首先会截取 SPDK 中的 `spdk_bdev_register` 函数，进而实现对 SPDK 中的各个 bdev 设备进行重新组织，并更改 IO 操作的函数表，进而实现路径聚合等一系列功能。下面对我们重新实现的 `spdk_bdev_register` 函数进行解析。
 
-- 主要功能：组织用户注册的设备，其中uuid相同的设备会被聚合在一起
+- 主要功能：组织用户注册的设备，其中 uuid 相同的设备会被聚合在一起
 
-- 输入参数：spdk_bdev结构体指针bdev，即要进行注册的设备
+- 输入参数：`spdk_bdev` 结构体指针 bdev，即要进行注册的设备
 
 - 返回值：0表示成功，其它表示失败
 
@@ -501,7 +501,7 @@ h3 {
 
   <div style="text-align: center">图14 设备注册主要流程</div>
 
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图14所示，函数**首先**会判断是否已劫持到真正的spdk_bdev_register函数，如果没有则进行劫持；**接着**进行错误检测，判断劫持到的函数是否为空；**然后**调用**函数get_ump_bdev_by_uuid**获取聚合后的设备mbdev（ump_bdev结构体），**若mdev为空**，则调用**函数ump_bdev_construct**进行构造，**否则**调用**函数ump_bdev_add_bdev**将设备（新路径）添加到mbdev的尾队列spdk_list_bdev中。
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如图14所示，函数**首先**会判断是否已劫持到真正的 `spdk_bdev_register` 函数，如果没有则进行劫持；**接着**进行错误检测，判断劫持到的函数是否为空；**然后**调用**函数 `get_ump_bdev_by_uuid`** 获取聚合后的设备mbdev（ump_bdev结构体），**若 mdev 为空**，则调用**函数 `ump_bdev_construct`** 进行构造，**否则**调用**函数ump_bdev_add_bdev**将设备（新路径）添加到 mbdev 的尾队列 `spdk_list_bdev`中。
 
 - 关键代码：
 
@@ -542,9 +542,9 @@ h3 {
 
 在设备注册的过程中，用到了多个辅助函数以实现设备构造、设备添加等功能，下面详细介绍一下各辅助函数。
 
-1. get_ump_bdev_by_uuid
+1. `get_ump_bdev_by_uuid`
 
-   - 主要功能：根据传入的uuid，遍历全局变量尾队列ump_bdev_manage，查找相应的ump_bdev设备
+   - 主要功能：根据传入的 uuid，遍历全局变量尾队列 `ump_bdev_manage`，查找相应的 ump_bdev 设备
 
    - 输入参数：spdk_uuid结构体指针uuid
 
