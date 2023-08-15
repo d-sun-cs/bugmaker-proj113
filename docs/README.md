@@ -2018,3 +2018,7 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 <div id="refer-anchor-15"></div>
 
 [15] Zhiruo Cao, Zheng Wang and E. Zegura, "Performance of hashing-based schemes for Internet load balancing," Proceedings IEEE INFOCOM 2000. Conference on Computer Communications. Nineteenth Annual Joint Conference of the IEEE Computer and Communications Societies (Cat. No.00CH37064), Tel Aviv, Israel, 2000, pp. 332-341 vol.1, doi: 10.1109/INFCOM.2000.832203.
+
+<div id="refer-anchor-15"></div>
+
+[16] 吴斌. "【SPDK】一、概述". https://rootw.github.io/2018/05/SPDK-all/. 访问日期：2023年8月15日

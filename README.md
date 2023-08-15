@@ -24,7 +24,7 @@
 
 <img src="assets/blank.png" width="15%" /><img src="assets/fig1-传统内核多路径.png" width="70%" />
 
-<img src="assets/blank.png" width="50%" />图1 传统内核多路径的方案
+图1 传统内核多路径的方案
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;为了提升计算结点虚拟机的 IO 性能，虚拟机 IO 通常会经过**用户态组件 SPDK** 处理，也就是使用 **Vhost-user 协议**，绕过主机内核。一方面，这种方式**缩短了虚拟机 IO 路径**，减少了 **CPU 陷入陷出**；另一方面，IO 不经过 Linux 内核，也就无法使用 Linux 内核提供的 **IO 多路径**方案。
 
@@ -38,7 +38,7 @@
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;我们的实现方案可以简要概括为：通过**劫持动态链接库**的方式，在**无侵入、不修改 SPDK 原本代码**的基础上，为 SPDK 扩展一个**用户态多路径组件**，这个模块依然运行在用户态下，**拦截 SPDK 原生组件创建的远程 IO 路径**，并将其统一管理，聚合成一条高效可靠的路径，再提供给 SPDK 原生模块，让其像使用原生 IO 路径一样的方式使用这条聚合多路径，并再在此基础上进一步开发，实现**故障处理、负载均衡**等多路径功能，如图3所示。
 
-<img src="assets/fig3-mp2.png" width="70%" />
+<img src="assets/blank.png" width="15%" /><img src="assets/fig3-mp2.png" width="70%" />
 
 图3 注入本项目多路径模块的方案
 
