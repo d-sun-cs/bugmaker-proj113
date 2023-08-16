@@ -424,7 +424,7 @@ h3 {
 
 <div style="text-align: center">图10 IO 调用栈</div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由 IO 栈可知，vhost 进程通过 `vdev_worker()` 函数以轮循方式处理虚拟机下发的 IO 请求，并将请求传递给 **bdev 层**处理，bdev 层会调用具体设备的注册函数提交请求，进而与后端通信，实现对存储端块设备的读写操作。进一步分析可知，上图中的 `fn_table` [<sup>3.4.1</sup>](#_341-函数表) 是一个 `spdk_bdev_fn_table` 结构体，提供了一组允许与后端通信的 API。因此，为了控制 IO 流程，实现我们多路径软件的各项功能，需要将 fn_table 进行重定义，并按照我们的需求重新实现相应的 API。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;由 IO 栈可知，vhost 进程通过 `vdev_worker()` 函数以轮循方式处理虚拟机下发的 IO 请求，并将请求传递给 **bdev 层**处理，bdev 层会调用具体设备的注册函数提交请求，进而与后端通信，实现对存储端块设备的读写操作。进一步分析可知，上图中的 `fn_table` [<sup>3.5.1</sup>](#_351-函数表) 是一个 `spdk_bdev_fn_table` 结构体，提供了一组允许与后端通信的 API。因此，为了控制 IO 流程，实现我们多路径软件的各项功能，需要将 fn_table 进行重定义，并按照我们的需求重新实现相应的 API。
 
 <div id="anchor-321"></div>
 
