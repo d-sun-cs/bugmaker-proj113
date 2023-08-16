@@ -623,7 +623,7 @@ h3 {
 
       <div style="text-align: center">图16 <code>ump_bdev_construct</code> 主要流程</div>
 
-     &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如上图所示，**首先**为 `ump_spdk` 设备 mbdev 分配空间，并将原设备（bdev）的属性复制过来，**接着**将新的函数表 **`umplib_fn_table`** [<sup>3.4.1</sup>](#_341-函数表) 赋值给 `mbdev->bdev.fn_table`，以方便按照自己的逻辑实现 IO 操作，**然后**初始化 mbdev 的 `spdk_bdev_list` 尾队列并将 bdev 加入，**最后**注册 mbdev 对应的 io_device，并将 mbdev 添加到全局变量尾队列 **`ump_bdev_manage`** 中。
+     &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如上图所示，**首先**为 `ump_spdk` 设备 mbdev 分配空间，并将原设备（bdev）的属性复制过来，**接着**将新的函数表 **`umplib_fn_table`** [<sup>3.5.1</sup>](#351-函数表) 赋值给 `mbdev->bdev.fn_table`，以方便按照自己的逻辑实现 IO 操作，**然后**初始化 mbdev 的 `spdk_bdev_list` 尾队列并将 bdev 加入，**最后**注册 mbdev 对应的 io_device，并将 mbdev 添加到全局变量尾队列 **`ump_bdev_manage`** 中。
 
    - 关键代码：
 
@@ -726,7 +726,7 @@ h3 {
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SPDK 中的块设备后端的函数表（`spdk_bdev` 结构体的 `fn_table` 成员）提供了一组允许与后端通信的 API，其中主要的读/写 API 是通过 `submit_request` 来实现的。因此，为了截取 IO 请求，以自己的逻辑实现路径下发，进而实现路径选择和 IO 加速等功能。正如 [3.2 代码框架](#anchor-321) 中的实现框架所示，我们实现了自己的函数表 `umplib_fn_table`，并在设备构造时将其赋值给 `spdk_bdev` 结构体的 `fn_table` 成员。
 
-#### 3.4.1 函数表
+#### 3.5.1 函数表
 
 - 全局静态变量 `umplib_fn_table`
 
@@ -1496,7 +1496,7 @@ sudo module/sump/scripts/port_limit.sh 1 1 100 100
 
 ### 4.2 路径聚合展示
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;首先按照 [环境搭建 - 启动 NVMe over TCP 存储端](#_401-启动-nvme-over-tcp-存储端) 部分配置好 NVMe over TCP 存储端
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;首先按照 [环境搭建 - 启动 NVMe over TCP 存储端](#412-启动-nvme-over-tcp-存储端) 部分配置好 NVMe over TCP 存储端
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;可以查看创建好的 NVMe-oF 子系统：
 
@@ -1510,7 +1510,7 @@ sudo module/sump/scripts/port_limit.sh 1 1 100 100
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;这里配置了 4 个监听端口，也就是说，主机端可以与存储存储端建立**4 条 IO 路径**远程连接
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;接着按照 [环境搭建 - 启动 SPDK vhost Target 主机端](#_403-启动-spdk-vhost-target-主机端) 部分开启 Vhost 主机端
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;接着按照 [环境搭建 - 启动 SPDK vhost Target 主机端](#_413-启动-spdk-vhost-target-主机端) 部分开启 Vhost 主机端
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;如果直接启动原生 SPDK Vhost Target，并尝试连接通过多条链路与存储端同一设备连接，结果如下：
 
@@ -1551,7 +1551,7 @@ sudo module/sump/scripts/port_limit.sh 1 1 100 100
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;综上所述，我们正确地实现了用户态软件的多路径聚合功能。
 
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;接下来，我们对单路径和多路径的速度进行测试，先按照 [环境搭建 - 使用 tc 和 iptables 命令对端口限速](#_407-使用-tc-和-iptables-命令对端口限速) 部分对每条路径都限速 10MBps，再分别使用原生的 SPDK Vhost Target 和注入了本项目多路径模块的 SPDK Vhost Target，将连接的设备挂载到 NBD 硬盘上，再使用 fio 工具 ，对这块 NBD 硬盘进行 IO 操作，得到如下测试结果：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;接下来，我们对单路径和多路径的速度进行测试，先按照 [环境搭建 - 使用 tc 和 iptables 命令对端口限速](#_417-使用-tc-和-iptables-命令对端口限速) 部分对每条路径都限速 10MBps，再分别使用原生的 SPDK Vhost Target 和注入了本项目多路径模块的 SPDK Vhost Target，将连接的设备挂载到 NBD 硬盘上，再使用 fio 工具 ，对这块 NBD 硬盘进行 IO 操作，得到如下测试结果：
 
 ```shell
 sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtime=60 -time_based=1 -filename=/dev/nbd0 -name="fio test" -iodepth=64 -write_bw_log=rw -write_lat_log=rw -write_iops_log=rw
@@ -1569,7 +1569,7 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 ### 4.3 故障处理展示
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;继续以 [路径聚合展示](#_41-路径聚合展示) 部分搭建的场景举例，如果直接使用原生的 SPDK Vhost Target，将连接的一条 IO 路径挂载到 NBD 硬盘上，再使用 fio 工具 ，对这块 NBD 硬盘进行 IO 操作：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;继续以 [路径聚合展示](#_42-路径聚合展示) 部分搭建的场景举例，如果直接使用原生的 SPDK Vhost Target，将连接的一条 IO 路径挂载到 NBD 硬盘上，再使用 fio 工具 ，对这块 NBD 硬盘进行 IO 操作：
 
 <div style="text-align: center">
 
@@ -1579,7 +1579,7 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 <div style="text-align: center">图28 故障处理展示1</div>
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;与此同时，在 fio 进行的期间，按照 [环境搭建 - 启动 NVMe over TCP 存储端](#_401-启动-nvme-over-tcp-存储端) 部分的命令移除远程存储端这条路径的监听端口，即模拟这条路径故障的情形：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;与此同时，在 fio 进行的期间，按照 [环境搭建 - 启动 NVMe over TCP 存储端](#_411-启动-nvme-over-tcp-存储端) 部分的命令移除远程存储端这条路径的监听端口，即模拟这条路径故障的情形：
 
 <div style="text-align: center">
 
@@ -1651,9 +1651,9 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 ### 4.4 负载均衡展示
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;继续以 [路径聚合展示](#_41-路径聚合展示) 部分搭建的场景举例，使用注入了本项目多路径模块后的 SPDK Vhost Target，在启动时指定不同的负载均衡算法，将聚合好的多路径块设备挂载到同样的 NBD 硬盘上，再使用 fio 命令，对这块 NBD 硬盘进行 IO 操作。
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;继续以 [路径聚合展示](#_42-路径聚合展示) 部分搭建的场景举例，使用注入了本项目多路径模块后的 SPDK Vhost Target，在启动时指定不同的负载均衡算法，将聚合好的多路径块设备挂载到同样的 NBD 硬盘上，再使用 fio 命令，对这块 NBD 硬盘进行 IO 操作。
 
-按照 [环境搭建 - 使用 tc 和 iptables 命令对端口限速](#_407-使用-tc-和-iptables-命令对端口限速) 部分对 4 条路径分别限速为 1MBps、1MBps、100MBps 和 100MBps ，即总带宽为 202Mbps 。收集 IO 速度相关数据，得到不同负载均衡算法的测试结果：
+按照 [环境搭建 - 使用 tc 和 iptables 命令对端口限速](#_417-使用-tc-和-iptables-命令对端口限速) 部分对 4 条路径分别限速为 1MBps、1MBps、100MBps 和 100MBps ，即总带宽为 202Mbps 。收集 IO 速度相关数据，得到不同负载均衡算法的测试结果：
 
 <div style="text-align: center">
 
@@ -1836,7 +1836,7 @@ sudo ./vhost.sh -m queue
 
 ### 4.5 与内核态多路径对比展示
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;首先按照 [环境搭建 - 启动 SPDK iSCSI Target 存储端](#_402-启动-spdk-iscsi-target-存储端) 部分配置好 SPDK iSCSI 存储端，然后按照 [环境搭建 - _403-启动-spdk-vhost-target-主机端](#_403-启动-spdk-vhost-target-主机端) 部分连接 SPDK iSCSI 存储端，按照 [环境搭建 - 使用 tc 和 iptables 命令对端口限速](#_407-使用-tc-和-iptables-命令对端口限速) 部分对 4 条路径分别限速为 10MBps、10MBps、500MBps 和 500MBps ，即总带宽为 1020MBps ，将聚合好的多路径块设备挂载到 NBD 硬盘上，再使用如下 fio 命令，对这块 NBD 硬盘进行 IO 操作：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;首先按照 [环境搭建 - 启动 SPDK iSCSI Target 存储端](#_412-启动-spdk-iscsi-target-存储端) 部分配置好 SPDK iSCSI 存储端，然后按照 [环境搭建 - _403-启动-spdk-vhost-target-主机端](#_413-启动-spdk-vhost-target-主机端) 部分连接 SPDK iSCSI 存储端，按照 [环境搭建 - 使用 tc 和 iptables 命令对端口限速](#_417-使用-tc-和-iptables-命令对端口限速) 部分对 4 条路径分别限速为 10MBps、10MBps、500MBps 和 500MBps ，即总带宽为 1020MBps ，将聚合好的多路径块设备挂载到 NBD 硬盘上，再使用如下 fio 命令，对这块 NBD 硬盘进行 IO 操作：
 
 ```shell
 sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtime=64 -time_based=1 -filename=/dev/nbd0 -name="fio test" -iodepth=128
@@ -1913,7 +1913,7 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 
 ### 4.6 对接 QEMU 虚拟机展示
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;以 [路径聚合展示](#_41-路径聚合展示) 部分搭建的场景举例，使用注入了本项目多路径模块后的 SPDK Vhost Target，按照 [环境搭建 - 通过 QEMU 虚拟机下发 IO](#_404-通过-qemu-虚拟机下发-io) 部分配置好 QEMU 虚拟机的存储后端，启动 QEMU：
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;以 [路径聚合展示](#_42-路径聚合展示) 部分搭建的场景举例，使用注入了本项目多路径模块后的 SPDK Vhost Target，按照 [环境搭建 - 通过 QEMU 虚拟机下发 IO](#_414-通过-qemu-虚拟机下发-io) 部分配置好 QEMU 虚拟机的存储后端，启动 QEMU：
 
 <div style="text-align: center">
 
