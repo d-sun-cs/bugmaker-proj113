@@ -531,7 +531,7 @@ int ump_bdev_channel_create_cb(void *io_device, void *ctx_buf)
     ump_channel->max_id = 0;           
 
     // 创建poller用于统计
-    io_count_poller = spdk_poller_register(ump_io_count_reset_fn, NULL, 300000); // 轮询的时间单位是微秒
+    // io_count_poller = spdk_poller_register(ump_io_count_reset_fn, NULL, 300000); // 轮询的时间单位是微秒
 
     // 遍历mbdev的所有bdev
     TAILQ_FOREACH(list_bdev, &mbdev->spdk_bdev_list, tailq)
