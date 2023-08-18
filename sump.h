@@ -184,6 +184,7 @@ void ump_iopath_init(struct ump_bdev_iopath *iopath);
 ***************************************************************************************/
 static const struct spdk_bdev_fn_table umplib_fn_table = {
     .destruct = ump_bdev_destruct,
+    // 重点：提交请求
     .submit_request = ump_bdev_submit_request,
     .io_type_supported = ump_bdev_io_type_supported,
     .get_io_channel = ump_bdev_get_io_channel,

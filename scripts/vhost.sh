@@ -95,6 +95,8 @@ fi
 if [[ ${fio} = "qemu" ]]
 then
     echo "qemu"
+    bdev_output=`./scripts/rpc.py -s /var/tmp/vhost.sock bdev_get_bdevs | grep '"name"' | awk '{print $2}'`
+    echo $bdev_output
 else                        # 默认为nbd
     sudo modprobe nbd
     bdev_output=`./scripts/rpc.py -s /var/tmp/vhost.sock bdev_get_bdevs | grep '"name"' | awk '{print $2}'`
@@ -102,7 +104,7 @@ else                        # 默认为nbd
     # echo $bdev_output
     for bdev in $bdev_output
     do
-        # echo ${bdev:1:-2}
+        echo ${bdev:1:-2}
         ./scripts/rpc.py -s /var/tmp/vhost.sock nbd_start_disk ${bdev:1:-2} /dev/nbd$i
         i=`expr $i + 1`
     done

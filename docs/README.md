@@ -1354,7 +1354,7 @@ sudo ./vhost.sh -q qemu -s iscsi
 
 #### 4.1.5 通过 QEMU 虚拟机下发 IO
 
-> 需要先通过[下载链接](http://cloud.centos.org/centos/6/images/CentOS-6-x86_64-GenericCloud-1608.qcow2)将 QEMU 镜像下载至 /var/tmp/guest_os_image.qow2
+> 需要先通过[下载链接](http://cloud.centos.org/centos/7/images/CentOS-7-x86_64-GenericCloud-1608.qcow2)将 QEMU 镜像下载至 /var/tmp/guest_os_image.qow2
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;将多路径块设备作为存储后端，启动 QEMU 虚拟机，并使用 fio 工具下发 IO：
 

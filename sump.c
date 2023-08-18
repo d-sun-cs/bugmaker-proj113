@@ -14,9 +14,9 @@ TAILQ_HEAD(, ump_bdev_channel) g_ump_bdev_channels;
 /* 最先执行的函数，先获取到真正注册函数的函数指针 */
 void __attribute__((constructor)) ump_init(void)
 {
-    sump_printf("ump init start...\n");
+    // sump_printf("ump init start...\n");
     real_spdk_bdev_register = dlsym(RTLD_NEXT, "spdk_bdev_register");
-    sump_printf("real_spdk_bdev_register = %p.\n", real_spdk_bdev_register);                                        
+    // sump_printf("real_spdk_bdev_register = %p.\n", real_spdk_bdev_register);                                        
     TAILQ_INIT(&g_ump_bdev_channels); 
 }
 
