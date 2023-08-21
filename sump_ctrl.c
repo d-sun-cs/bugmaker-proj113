@@ -40,7 +40,7 @@ void ump_bdev_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, void 
         // 例询以实现故障恢复
         ump_failback(iopath, bdev_io);
 
-        // 重新请求
+        // 重新请求 failover
         bdev_io->internal.cb = completion_ctx->real_completion_cb;
         bdev_io->internal.caller_ctx = completion_ctx->real_caller_ctx;
         bdev_io->internal.submit_tsc = spdk_get_ticks();            // 重置初始时间戳
