@@ -60,6 +60,21 @@ done
 # 2. 编译
 cd ../
 
+cd ./nvme
+make
+make install
+cd ../
+
+cd ./nvmf
+make
+make install
+cd ../
+
+cd ./iscsi
+make
+make install
+cd ../
+
 make ${method}
 
 # 3. 运行主机端，启动vhost

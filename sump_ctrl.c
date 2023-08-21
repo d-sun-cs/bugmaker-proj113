@@ -22,8 +22,8 @@ void ump_bdev_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, void 
 
     if (success)
     {
-
-        update_iopath(iopath, bdev_io);                            // 负载均衡算法：更新模块
+        // 负载均衡算法：更新模块
+        update_iopath(iopath, bdev_io);                            
         // 调用上层回调函数
         completion_ctx->real_completion_cb(bdev_io, success, completion_ctx->real_caller_ctx);
         free(completion_ctx);
@@ -424,20 +424,20 @@ void update_iopath(struct ump_bdev_iopath *iopath, struct spdk_bdev_io *bdev_io)
         fprintf(stderr, "calloc for io_queue_ele failed\n");
         return;
     }
-    time_ele->io_time = spdk_get_ticks() - bdev_io->internal.submit_tsc;
-    time_ele->io_size = (bdev_io->u.bdev.num_blocks) * spdk_bdev_get_block_size(bdev_io->bdev);
+    time_ele->io_time = spdk_get_ticks() - bdev_io->internal.submit_tsc;                        // 时延（完成时间）
+    time_ele->io_size = (bdev_io->u.bdev.num_blocks) * spdk_bdev_get_block_size(bdev_io->bdev); // 读写大小
     double tmp;
 
     if (bdev_io->type == SPDK_BDEV_IO_TYPE_READ)
     {
-        update_iopath_detail(time_ele, &iopath->io_read_queue);
+        update_iopath_detail(time_ele, &iopath->io_read_queue);                                 // 更新读队列
 
         tmp = (double)time_ele->io_size / (double)time_ele->io_time;
         iopath->read_rate = tmp * spdk_get_ticks_hz();
     }
     else
     {
-        update_iopath_detail(time_ele, &iopath->io_write_queue);
+        update_iopath_detail(time_ele, &iopath->io_write_queue);                                // 更新写队列
 
         tmp = (double)time_ele->io_size / (double)time_ele->io_time;
         iopath->write_rate = tmp * spdk_get_ticks_hz();
@@ -463,8 +463,8 @@ void update_iopath_detail(struct io_queue_ele *time_ele, struct io_queue *t_queu
     if (t_queue->len < 20) // 记录20次io的时延
     {
         t_queue->len++;
-        t_queue->io_time_avg = t_queue->io_time_all / t_queue->len;
-        tmp = (double)t_queue->io_size_all / (double)t_queue->io_time_all;          // 速度
+        t_queue->io_time_avg = t_queue->io_time_all / t_queue->len;                 // 平均时延
+        tmp = (double)t_queue->io_size_all / (double)t_queue->io_time_all;          // 平均速度
         t_queue->io_rate_avg = tmp * spdk_get_ticks_hz();
         return;
     }
@@ -473,8 +473,8 @@ void update_iopath_detail(struct io_queue_ele *time_ele, struct io_queue *t_queu
     t_queue->io_time_all -= tqh_first->io_time;
     t_queue->io_size_all -= tqh_first->io_size;
     free(tqh_first);
-    t_queue->io_time_avg = t_queue->io_time_all / t_queue->len;
-    tmp = (double)t_queue->io_size_all / (double)t_queue->io_time_all;          // 速度
+    t_queue->io_time_avg = t_queue->io_time_all / t_queue->len;                 // 平均时延
+    tmp = (double)t_queue->io_size_all / (double)t_queue->io_time_all;          // 平均速度
     t_queue->io_rate_avg = tmp * spdk_get_ticks_hz();
 }
 
@@ -531,7 +531,7 @@ int ump_bdev_channel_create_cb(void *io_device, void *ctx_buf)
     ump_channel->max_id = 0;           
 
     // 创建poller用于统计
-    // io_count_poller = spdk_poller_register(ump_io_count_reset_fn, NULL, 300000); // 轮询的时间单位是微秒
+    io_count_poller = spdk_poller_register(ump_io_count_reset_fn, NULL, 300000); // 轮询的时间单位是微秒
 
     // 遍历mbdev的所有bdev
     TAILQ_FOREACH(list_bdev, &mbdev->spdk_bdev_list, tailq)
@@ -603,10 +603,11 @@ void ump_failback(struct ump_bdev_iopath *iopath, struct spdk_bdev_io *bdev_io)
     sump_printf("ump_failback! bdev name:%s\n", iopath->bdev->name);
     struct ump_failback_ctx *ump_failback_ctx = malloc(sizeof(struct ump_failback_ctx));
 
+    // 参数设置
     ump_failback_ctx->bdev_io = malloc(sizeof(struct spdk_bdev_io));
     memcpy(ump_failback_ctx->bdev_io, bdev_io, sizeof(struct spdk_bdev_io));
-    
     ump_failback_ctx->iopath = iopath;
+    // 注册轮询函数ump_failback_io_fn
     iopath->reconnect_poller = spdk_poller_register_named(ump_failback_io_fn, (void *)ump_failback_ctx, 1000000, "failback"); // 每1000000微秒试一下是否已经重连
     return;
 }
@@ -618,6 +619,7 @@ int ump_failback_io_fn(void *arg1)
     struct spdk_bdev_io *bdev_io = ump_failback_ctx->bdev_io;
 
     sump_printf("ump_failback_io_fn! bdev name:%s\n", iopath->bdev->name);
+    // 设置轮询IO的回调函数和参数
     bdev_io->internal.cb = ump_failback_io_completion_cb;
     bdev_io->internal.caller_ctx = ump_failback_ctx;
 
@@ -633,11 +635,12 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
     if (success)
     {
         sump_printf("io reconnect success.\n");
-        // ump_failback_ctx->iopath->available = true;
+        // 轮询成功则重新初始化路径
         ump_iopath_init(ump_failback_ctx->iopath);
 
         struct spdk_thread *thread = spdk_get_thread();
         struct spdk_poller *poller;
+        // 终止轮询
         spdk_poller_pause(ump_failback_ctx->iopath->reconnect_poller);
 
         free(bdev_io);
@@ -660,14 +663,14 @@ void ump_failback_io_completion_cb(struct spdk_bdev_io *bdev_io, bool success, v
 **********************************************************/
 int ump_io_count_reset_fn()
 {
-    static uint64_t pre = 0;
-    uint64_t now = spdk_get_ticks();
-    // printf("poller time：%lf\n", ((double)(now - pre) / spdk_get_ticks_hz()));
-    pre = now;
-    for (int i = 0; i < 4; i++)
-    {
-        printf("path %d %ld KB\n", i, count[i]/1024);
-    }
+    // static uint64_t pre = 0;
+    // uint64_t now = spdk_get_ticks();
+    // // printf("poller time：%lf\n", ((double)(now - pre) / spdk_get_ticks_hz()));
+    // pre = now;
+    // for (int i = 0; i < 4; i++)
+    // {
+    //     printf("path %d %ld KB\n", i, count[i]/1024);
+    // }
 
     // 定时重置路径状态，防止某些路径一直不被使用
     struct ump_bdev_iopath *iopath;

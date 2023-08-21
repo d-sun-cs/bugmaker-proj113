@@ -3,6 +3,9 @@
 # 0. 路径设置等
 cd /home/bugmaker/Projects/spdk/module/sump/scripts
 . kill.sh
+kill_all "iscsi_tgt"
+kill_all "nvmf_tgt"
+
 cd ../../../
 
 addr=127.0.0.1                                  # -a 地址,，如10.251.176.136
@@ -22,6 +25,7 @@ do
                 echo "-h                Print this help message."
                 echo "-p                The number of paths." 
                 echo "-s                Storage Protocol. (nvmf or iscsi)"
+                exit
                 ;;
              p)
                 path_num=$OPTARG
@@ -41,7 +45,6 @@ sudo scripts/setup.sh
 # 一、iscsi
 if [[ ${storage_protocol} = "iscsi" ]]
 then
-   kill_all "iscsi_tgt"
    ./build/bin/iscsi_tgt -m 0x1 -r /var/tmp/iscsi.sock &
    sleep 1
    ./scripts/rpc.py -s /var/tmp/iscsi.sock bdev_nvme_attach_controller -b NVMe0 -t PCIe -a 0000:02:00.0
@@ -53,7 +56,6 @@ fi
 
 
 # 二、nvmf
-kill_all "nvmf_tgt"
 # 1. 启动存储端
 ./build/bin/nvmf_tgt -m 0x1 -r /var/tmp/nvmf.sock &
 sleep 1
