@@ -43,7 +43,7 @@ sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtim
 # 故障处理
 ### 故障处理展示
 sudo module/sump/scripts/vhost.sh
-sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtime=15 -time_based=1 -filename=/dev/nbd0 -name="fio test" -iodepth=64`
+sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtime=30 -time_based=1 -filename=/dev/nbd0 -name="fio test" -iodepth=64
 sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_remove_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a 127.0.0.1 -f ipv4 -s 4421
 sudo ./scripts/rpc.py -s /var/tmp/nvmf.sock nvmf_subsystem_add_listener nqn.2016-06.io.spdk:cnode1 -t tcp -a 127.0.0.1 -f ipv4 -s 4421
 
@@ -94,6 +94,7 @@ sudo iscsiadm -m discovery -t sendtargets -p 127.0.0.1:4422
 sudo iscsiadm -m discovery -t sendtargets -p 127.0.0.1:4423
 sudo iscsiadm -m node --login
 lsblk
+sudo multipath -ll
 sudo fio -ioengine=libaio -bs=4k -direct=1 -thread -rw=randrw -numjobs=1 -runtime=15 -time_based=1 -filename=/dev/mapper/mpathb -name="fio test" -iodepth=128
 sudo iscsiadm -m node --logout
 sudo iscsiadm -m node -o delete
