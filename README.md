@@ -4,7 +4,7 @@
 
 赛题：[proj113-spdk-based-io-multi-path](https://github.com/oscomp/proj113-spdk-based-io-multi-path)
 
-## [决赛文档在线链接](https://bugmaker-proj113.gitee.io)
+## [决赛文档在线链接](https://d-sun-cs.github.io/bugmaker-proj113/)
 
 ## 参赛队简介
 
